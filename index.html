@@ -678,7 +678,10 @@ findLot(CA, 330, 1.4, 30, "park", { pond: true }); findLot(CA, 520, 5.2, 28, "pa
 findLot(CA, 330, 2.6, 24, "tv"); findLot(CA, 200, 3.3, 25, "mosque"); findLot(CA, 560, 3.9, 22, "chorsu");
 findLot(CA, 560, 5.8, 28, "stadium"); findLot(CA, 170, 0.5, 15, "station"); findLot(CA, 450, 4.7, 15, "station"); findLot(CA, 560, 1.0, 15, "station");
 findLot(CB, 120, 1.0, 26, "registan"); findLot(CB, 330, 4.2, 28, "park"); findLot(CB, 200, 3.2, 22, "park"); findLot(CB, 480, 0.4, 15, "station"); findLot(CB, 300, 2.4, 15, "station"); findLot(CB, 520, 5.4, 24, "stadium");
-findLot(CC, 120, 0.75, 24, "kalon"); findLot(CC, 250, 3.6, 15, "station"); findLot(CC, 400, 0.4, 15, "station"); findLot(CC, 250, 5.0, 20, "park");
+findLot(CC, 120, 0.75, 24, "kalon");
+findLot(CA, 110, 4.4, 20, "mustaqillik"); findLot(CA, 260, 0.3, 20, "temur");
+findLot(CB, 230, 0.2, 24, "guremir"); findLot(CB, 130, 4.0, 24, "bibixonim");
+findLot(CC, 90, 3.1, 22, "ark"); findLot(CC, 190, 1.9, 16, "chorminor"); findLot(CC, 200, 5.4, 18, "somoniy"); findLot(CC, 250, 3.6, 15, "station"); findLot(CC, 400, 0.4, 15, "station"); findLot(CC, 250, 5.0, 20, "park");
 const SPOS = LOTS.filter((l) => l.k === "station").map((l) => ({ x: l.x, z: l.z }));
 
 /* ---- buildings (rotated boxes following the roads) ---- */
@@ -979,6 +982,65 @@ BLD.forEach(colAdd); STALLS.forEach(colAdd); SILOS.forEach(colAdd);
       mkMesh(new THREE.CylinderGeometry(7.6, 7.8, 1.6, 22), sandM, cx + 8, 11.8, cz);
       mkMesh(new THREE.SphereGeometry(7.8, 22, 12, 0, 6.283, 0, 1.5708), tealM, cx + 8, 12.6, cz);
       mkMesh(new THREE.CylinderGeometry(0.1, 0.25, 3, 6), goldM, cx + 8, 12.6 + 7.8 + 1.2, cz, false);
+    } else if (kind === "mustaqillik") {
+      mkMesh(new THREE.CylinderGeometry(16, 16.6, 0.5, 40), stoneM, cx, 0.25, cz, false);
+      mkMesh(new THREE.CylinderGeometry(11.6, 12, 0.7, 40), waterM, cx, 0.55, cz, false);
+      mkMesh(new THREE.CylinderGeometry(5.4, 6, 3, 24), stoneM, cx, 1.5, cz);
+      mkMesh(new THREE.CylinderGeometry(1.5, 2.4, 15, 14), whiteM, cx, 10.5, cz);
+      mkMesh(new THREE.SphereGeometry(4.4, 24, 16), goldM, cx, 20.5, cz);
+      mkMesh(new THREE.TorusGeometry(4.5, 0.18, 6, 32), bronzeM, cx, 20.5, cz, false).rotation.x = Math.PI / 2;
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; mkMesh(new THREE.CylinderGeometry(0.45, 0.55, 5, 8), whiteM, cx + Math.cos(a) * 9, 3, cz + Math.sin(a) * 9); }
+      colRect(cx - 6, cz - 6, cx + 6, cz + 6);
+    } else if (kind === "temur") {
+      mkMesh(new THREE.BoxGeometry(22, 0.4, 22), grassM, cx, 0.2, cz, false);
+      mkMesh(new THREE.BoxGeometry(11, 2, 11), stoneM, cx, 1, cz); mkMesh(new THREE.BoxGeometry(8, 3.5, 8), stoneM, cx, 3.8, cz); mkMesh(new THREE.BoxGeometry(5.4, 3, 5.4), whiteM, cx, 7, cz);
+      mkMesh(new THREE.BoxGeometry(5.6, 2.2, 2), bronzeM, cx, 10.1, cz);
+      [[-1.9, -0.8], [-1.9, 0.8], [1.9, -0.8], [1.9, 0.8]].forEach(([dx, dz]) => mkMesh(new THREE.CylinderGeometry(0.28, 0.22, 2.3, 6), bronzeM, cx + dx, 8.6, cz + dz));
+      mkMesh(new THREE.SphereGeometry(1.05, 10, 8), bronzeM, cx + 3.2, 11.3, cz); mkMesh(new THREE.BoxGeometry(1.1, 2.4, 1.1), bronzeM, cx - 0.2, 12.2, cz); mkMesh(new THREE.SphereGeometry(0.55, 10, 8), bronzeM, cx - 0.2, 13.7, cz);
+      [[-9, -9], [9, -9], [-9, 9], [9, 9]].forEach(([dx, dz]) => mkMesh(new THREE.CylinderGeometry(1.4, 1.6, 0.6, 14), waterM, cx + dx, 0.5, cz + dz, false));
+      colRect(cx - 5.5, cz - 5.5, cx + 5.5, cz + 5.5);
+    } else if (kind === "guremir") {
+      const teal = MT(0x1ba7c9, 0x06323a);
+      mkMesh(new THREE.BoxGeometry(26, 0.4, 26), sandM, cx, 0.2, cz, false);
+      mkMesh(new THREE.CylinderGeometry(7.4, 7.8, 13, 8), sandM, cx, 6.5, cz);
+      mkMesh(new THREE.CylinderGeometry(6.6, 7.4, 3.6, 16), teal, cx, 14.8, cz);
+      const dm = mkMesh(new THREE.SphereGeometry(7.2, 28, 16, 0, 6.283, 0, 1.5708), teal, cx, 16.6, cz); dm.scale.set(1, 1.35, 1);
+      mkMesh(new THREE.CylinderGeometry(0.1, 0.25, 3, 6), goldM, cx, 28.6, cz, false);
+      mkMesh(new THREE.BoxGeometry(9, 12, 3), stoneM, cx, 6, cz + 8.2); mkMesh(new THREE.BoxGeometry(4.4, 7, 3.2), MT(0x1f5f8f), cx, 4.2, cz + 8.3, false);
+      [[-10, -10], [10, -10], [-10, 10], [10, 10]].forEach(([dx, dz]) => { mkMesh(new THREE.CylinderGeometry(1.2, 1.5, 20, 12), sandM, cx + dx, 10, cz + dz); mkMesh(new THREE.CylinderGeometry(1.5, 1.3, 1.6, 12), teal, cx + dx, 20.6, cz + dz); mkMesh(new THREE.ConeGeometry(1.1, 2.4, 12), teal, cx + dx, 22.6, cz + dz); });
+      colRect(cx - 12, cz - 12, cx + 12, cz + 12);
+    } else if (kind === "bibixonim") {
+      const teal = MT(0x1ba7c9, 0x06323a), blue = MT(0x2a8fd0, 0x0a2f4a);
+      mkMesh(new THREE.BoxGeometry(30, 0.4, 30), sandM, cx, 0.2, cz, false);
+      mkMesh(new THREE.BoxGeometry(18, 22, 5), stoneM, cx, 11, cz + 12); mkMesh(new THREE.BoxGeometry(9, 15, 5.4), blue, cx, 7.5, cz + 12.1, false);
+      mkMesh(new THREE.CylinderGeometry(2, 2.3, 30, 14), sandM, cx - 11, 15, cz + 12); mkMesh(new THREE.CylinderGeometry(2.3, 2, 2, 14), teal, cx - 11, 30.5, cz + 12);
+      mkMesh(new THREE.CylinderGeometry(2, 2.3, 30, 14), sandM, cx + 11, 15, cz + 12); mkMesh(new THREE.CylinderGeometry(2.3, 2, 2, 14), teal, cx + 11, 30.5, cz + 12);
+      mkMesh(new THREE.BoxGeometry(18, 12, 18), sandM, cx, 6, cz - 4); mkMesh(new THREE.CylinderGeometry(7, 7.4, 3, 20), teal, cx, 13.5, cz - 4);
+      const dm = mkMesh(new THREE.SphereGeometry(7.4, 24, 14, 0, 6.283, 0, 1.5708), teal, cx, 15, cz - 4); dm.scale.set(1, 1.3, 1);
+      [[-12, -12], [12, -12]].forEach(([dx, dz]) => { mkMesh(new THREE.BoxGeometry(6, 8, 6), sandM, cx + dx, 4, cz + dz); mkMesh(new THREE.SphereGeometry(3, 14, 8, 0, 6.283, 0, 1.5708), teal, cx + dx, 8, cz + dz); });
+      colRect(cx - 14, cz - 14, cx + 14, cz + 15);
+    } else if (kind === "ark") {
+      const dark = MT(0x9c7a52);
+      mkMesh(new THREE.BoxGeometry(46, 0.4, 32), sandM, cx, 0.2, cz, false);
+      mkMesh(new THREE.BoxGeometry(46, 13, 6), dark, cx, 6.5, cz - 13); mkMesh(new THREE.BoxGeometry(6, 13, 26), dark, cx - 20, 6.5, cz); mkMesh(new THREE.BoxGeometry(6, 13, 26), dark, cx + 20, 6.5, cz);
+      mkMesh(new THREE.BoxGeometry(14, 13, 6), dark, cx - 16, 6.5, cz + 13); mkMesh(new THREE.BoxGeometry(14, 13, 6), dark, cx + 16, 6.5, cz + 13);
+      mkMesh(new THREE.BoxGeometry(18, 4, 6), dark, cx, 11, cz + 13); mkMesh(new THREE.BoxGeometry(8, 7, 6.4), MT(0x4a3320), cx, 3.5, cz + 13.1, false);
+      [[-9, 13], [9, 13]].forEach(([dx, dz]) => { mkMesh(new THREE.CylinderGeometry(3.2, 3.8, 17, 12), dark, cx + dx, 8.5, cz + dz); mkMesh(new THREE.CylinderGeometry(3.6, 3.2, 1.2, 12), sandM, cx + dx, 17.6, cz + dz); });
+      mkMesh(new THREE.BoxGeometry(14, 5, 10), sandM, cx, 15.5, cz - 12); mkMesh(new THREE.ConeGeometry(1, 3, 6), goldM, cx, 19.5, cz - 12, false);
+      colRect(cx - 23, cz - 16, cx + 23, cz + 16);
+    } else if (kind === "chorminor") {
+      const teal = MT(0x1ba7c9, 0x06323a);
+      mkMesh(new THREE.BoxGeometry(18, 0.4, 18), sandM, cx, 0.2, cz, false);
+      mkMesh(new THREE.BoxGeometry(7, 8, 7), brickM, cx, 4, cz); mkMesh(new THREE.CylinderGeometry(1.7, 2, 2, 10), teal, cx, 9, cz); mkMesh(new THREE.SphereGeometry(1.8, 12, 8, 0, 6.283, 0, 1.5708), teal, cx, 10, cz);
+      [[-4.2, -4.2], [4.2, -4.2], [-4.2, 4.2], [4.2, 4.2]].forEach(([dx, dz]) => { mkMesh(new THREE.CylinderGeometry(1.4, 1.7, 14, 10), brickM, cx + dx, 7, cz + dz); mkMesh(new THREE.CylinderGeometry(1.7, 1.4, 1.4, 10), teal, cx + dx, 14.4, cz + dz); mkMesh(new THREE.SphereGeometry(1.5, 12, 8, 0, 6.283, 0, 1.5708), teal, cx + dx, 15.1, cz + dz); mkMesh(new THREE.CylinderGeometry(0.06, 0.12, 2, 5), goldM, cx + dx, 17.4, cz + dz, false); });
+      colRect(cx - 6.5, cz - 6.5, cx + 6.5, cz + 6.5);
+    } else if (kind === "somoniy") {
+      mkMesh(new THREE.BoxGeometry(26, 0.3, 26), grassM, cx, 0.15, cz, false);
+      mkMesh(new THREE.BoxGeometry(14, 10, 14), MT(0xd8b27a), cx, 5, cz); mkMesh(new THREE.BoxGeometry(14.6, 0.8, 14.6), sandM, cx, 10.3, cz);
+      mkMesh(new THREE.SphereGeometry(6.2, 22, 12, 0, 6.283, 0, 1.5708), sandM, cx, 10.7, cz);
+      [[-6, -6], [6, -6], [-6, 6], [6, 6]].forEach(([dx, dz]) => mkMesh(new THREE.SphereGeometry(1.5, 12, 8, 0, 6.283, 0, 1.5708), sandM, cx + dx, 10.7, cz + dz));
+      mkMesh(new THREE.BoxGeometry(4, 6, 0.6), MT(0x5a3d24), cx, 3, cz + 7.1, false);
+      colRect(cx - 7.5, cz - 7.5, cx + 7.5, cz + 7.5);
     }
   }
 
@@ -1094,7 +1156,7 @@ BLD.forEach(colAdd); STALLS.forEach(colAdd); SILOS.forEach(colAdd);
   d3.rotation.set(0, 0, 0); zm.instanceMatrix.needsUpdate = true; zm.receiveShadow = true; zm.frustumCulled = false; scene.add(zm);
 
   /* ---- lots: landmarks, parks ---- */
-  const LMK = { plaza: 1, tv: 1, mosque: 1, chorsu: 1, stadium: 1, registan: 1, kalon: 1 };
+  const LMK = { plaza: 1, tv: 1, mosque: 1, chorsu: 1, stadium: 1, registan: 1, kalon: 1, mustaqillik: 1, temur: 1, guremir: 1, bibixonim: 1, ark: 1, chorminor: 1, somoniy: 1 };
   window.CITYMAP = { lm: [] };
   LOTS.forEach((l) => {
     if (LMK[l.k]) { landmark(l.k, l.x, l.z, l); CITYMAP.lm.push({ k: l.k, x: l.x, z: l.z }); }
@@ -1284,6 +1346,7 @@ BLD.forEach(colAdd); STALLS.forEach(colAdd); SILOS.forEach(colAdd);
   /* ===== chunking: split static world meshes into ~260 m tiles; only tiles near the camera are drawn ===== */
   const CH = [], CHS = 260;
   (function chunkify(){
+    scene.updateMatrixWorld(true);
     const kids = scene.children.slice(__sc0), ck2 = (i, j) => i * 7919 + j;
     const reg = (obj, cx, cy, cz, rad, big) => { CH.push({ o: obj, c: new THREE.Vector3(cx, cy, cz), r: rad, big }); };
     kids.forEach((o) => {
@@ -2817,7 +2880,7 @@ function routeUpdate(){
   const tg = wayTarget(); ROUTE = tg ? computeRoute(P, tg) : null;
 }
 let bigOpen = false;
-const LMNAME = { plaza: "Markaz", tv: "Teleminora", mosque: "Masjid", chorsu: "Chorsu", stadium: "Stadion", registan: "Registon", kalon: "Kalon" };
+const LMNAME = { plaza: "Markaz", tv: "Teleminora", mosque: "Masjid", chorsu: "Chorsu", stadium: "Stadion", registan: "Registon", kalon: "Kalon", mustaqillik: "Mustaqillik monumenti", temur: "Amir Temur", guremir: "Go'ri Amir", bibixonim: "Bibixonim", ark: "Ark qal'asi", chorminor: "Chor Minor", somoniy: "Somoniylar maqbarasi" };
 function drawBig(){
   const cv = $("bigC"), r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(200, Math.round(r.width)), h = Math.max(200, Math.round(r.height));
   if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
@@ -2834,7 +2897,7 @@ function drawBig(){
   strokeRoads(c, T, null, { min: 1.3, sc: sc * 0.8, cas: 1.4 });
   c.textAlign = "center"; c.textBaseline = "middle";
   CITIES.forEach((ct) => { const p = T(ct.x, ct.z); c.font = "800 13px Arial"; c.lineWidth = 3; c.strokeStyle = "rgba(0,0,0,.7)"; c.strokeText(ct.name, p[0], p[1] - (ct.R + 8) * sc); c.fillStyle = "#fff"; c.fillText(ct.name, p[0], p[1] - (ct.R + 8) * sc); });
-  const lab = { plaza: "*", tv: "T", mosque: "M", chorsu: "C", stadium: "S", registan: "R", kalon: "K" };
+  const lab = { plaza: "*", tv: "T", mosque: "M", chorsu: "C", stadium: "S", registan: "R", kalon: "K", mustaqillik: "I", temur: "A", guremir: "G", bibixonim: "B", ark: "A", chorminor: "Ch", somoniy: "S" };
   CITYMAP.lm.forEach((l) => { const p = T(l.x, l.z); c.fillStyle = "#ffb43a"; c.strokeStyle = "#241a00"; c.lineWidth = 1; c.beginPath(); c.moveTo(p[0], p[1] - 7); c.lineTo(p[0] + 7, p[1]); c.lineTo(p[0], p[1] + 7); c.lineTo(p[0] - 7, p[1]); c.closePath(); c.fill(); c.stroke(); c.fillStyle = "#241a00"; c.font = "800 8px Arial"; c.fillText(lab[l.k], p[0], p[1] + 0.5); c.font = "700 10px Arial"; c.lineWidth = 3; c.strokeStyle = "rgba(0,0,0,.8)"; if (l.k !== "plaza") { c.strokeText(LMNAME[l.k], p[0], p[1] + 16); c.fillStyle = "#ffe9a8"; c.fillText(LMNAME[l.k], p[0], p[1] + 16); } });
   SPOS.forEach((q) => { const p = T(q.x, q.z); c.fillStyle = "#23a95d"; c.fillRect(p[0] - 5, p[1] - 5, 10, 10); c.fillStyle = "#fff"; c.font = "800 8px Arial"; c.fillText("B", p[0], p[1] + 0.5); });
   SIGNODES.forEach((n) => { const p = T(n.x, n.z); c.fillStyle = "#35ff80"; c.beginPath(); c.arc(p[0], p[1], 2.6, 0, 6.283); c.fill(); });
