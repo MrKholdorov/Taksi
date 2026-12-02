@@ -22,6 +22,19 @@
 #chatBox input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;padding:8px 10px;font-size:16px}
 #chatBox form button{border:0;border-radius:10px;background:#ffc82e;color:#241a00;font:800 13px Manrope,system-ui,sans-serif;padding:0 14px;cursor:pointer}
 </style><style>#pwaBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:62;display:none;padding:8px 16px;border-radius:999px;border:0;background:#ffc82e;color:#241a00;font:800 12px Manrope,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}#pwaTip{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:62;display:none;max-width:min(360px,80vw);padding:8px 12px;border-radius:12px;background:rgba(10,18,26,.94);color:#f4f1e8;font:600 12px/1.4 Manrope,system-ui,sans-serif;text-align:center}</style><style>
+/* ===== v28 ===== */
+body.race-on .top .chip:nth-child(2),body.race-on #banner,body.race-on #mission,body.race-on #exitEnd{display:none!important}
+#raceHud{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:57;display:none;gap:10px;align-items:center;padding:6px 14px;border-radius:999px;background:rgba(10,18,26,.82);border:1px solid rgba(255,255,255,.2);color:#f4f1e8;font:800 13px var(--f-body);pointer-events:none;white-space:nowrap}
+#raceHud b{color:#ffe27a}
+#raceCnt{position:fixed;inset:0;z-index:56;display:none;align-items:center;justify-content:center;pointer-events:none;font:900 min(34vh,200px)/1 var(--f-display);color:#ffe27a;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+#raceRes{position:fixed;inset:0;z-index:9550;display:none;align-items:center;justify-content:center;background:rgba(5,8,14,.72);padding:10px;font-family:var(--f-body)}
+#raceRes .rc{width:min(420px,94vw);max-height:92vh;overflow:auto;text-align:center;background:linear-gradient(160deg,rgba(30,42,66,.97),rgba(8,12,22,.97));border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:16px 18px;color:#f4f1e8}
+#raceRes h3{margin:0 0 8px;font:800 20px var(--f-display)}
+#raceRes .rr{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.06);margin-top:5px;font:700 13px var(--f-body)}
+#raceRes .rr.me{background:rgba(255,200,46,.22)}
+#raceRes button{display:block;width:100%;min-height:44px;margin-top:12px;border:0;border-radius:12px;background:#ffc82e;color:#241a00;font:800 14px var(--f-body);cursor:pointer}
+.orc{font:900 38px var(--f-display);letter-spacing:.18em;text-align:center;color:#ffe27a;margin:4px 0}
+</style><style>
 /* ===== v27 ===== */
 #bubble{position:fixed;left:50%;bottom:14px;transform:translate(-50%,14px);z-index:58;display:flex;gap:9px;align-items:flex-start;max-width:min(430px,62vw);padding:8px 13px 9px 9px;border-radius:16px;background:rgba(10,18,26,.86);border:1px solid rgba(255,255,255,.18);color:#f4f1e8;font:600 13px/1.35 var(--f-body);opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;backdrop-filter:blur(6px)}
 #bubble.on{opacity:1;transform:translate(-50%,0)}
@@ -369,7 +382,7 @@ body{margin:0;background:#0a1418;color:var(--ink);font-family:var(--f-body);over
   var uid = null; try { uid = localStorage.getItem("taksi_uid"); } catch (e) {}
   if (!uid) { uid = "u" + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); try { localStorage.setItem("taksi_uid", uid); } catch (e) {} }
   window.__UID = uid;
-  var peers = new Map(), mine = {}, ch = null, ready = false, lastSend = 0, chatH = [];
+  var peers = new Map(), mine = {}, ch = null, ready = false, lastSend = 0, chatH = [], raceH = [];
   function connect(){
     if (!window.__SB) return null;
     ch = window.__SB.channel("taksi-lobby", { config: { broadcast: { self: false, ack: false } } });
@@ -381,10 +394,16 @@ body{margin:0;background:#0a1418;color:var(--ink);font-family:var(--f-body);over
       var d = m && m.payload; if (!d || typeof d.id !== "string" || d.id === uid) return;
       chatH.forEach(function (f) { try { f(d); } catch (e) {} });
     });
+    ch.on("broadcast", { event: "r" }, function (m) {
+      var d = m && m.payload; if (!d || typeof d.id !== "string" || d.id === uid) return;
+      raceH.forEach(function (f) { try { f(d.d); } catch (e) { console.error("raceH", e && e.message, e && e.stack); } });
+    });
     ch.subscribe(function (st) { ready = st === "SUBSCRIBED"; });
     return ch;
   }
   var api = {
+    raceOn: function (f) { raceH.push(f); },
+    raceSend: function (o) { if (!ch || !ready) return false; try { ch.send({ type: "broadcast", event: "r", payload: { id: uid, d: o } }); return true; } catch (e) { return false; } },
     chatReady: function () { return ready; },
     chatOn: function (f) { chatH.push(f); },
     chatSend: function (n, t) { if (!ch || !ready) return false; try { ch.send({ type: "broadcast", event: "c", payload: { id: uid, n: n, t: t } }); return true; } catch (e) { return false; } },
@@ -3382,6 +3401,7 @@ function menuMain(){
   h += mbtn("tasks", IC.ach, "Vazifalar", "Missiya reytingi");
   h += mbtn("ach", IC.ach, "Yutuqlar", doneN + " / " + ACH.length);
   h += mbtn("set", IC.set, "Sozlamalar", "Ism, ovoz, statistika");
+  h += mbtn("orace", IC.race, "Onlayn poyga", "Do'stlar bilan jonli");
   h += "</nav></div><aside class='mn-r'>" + iconBtns() + "<div class='pf'><div class='prof'><div><span class='lbl'>Hamyon</span><b>" + fmt(SAVE.bank) + " so'm</b></div><div><span class='lbl'>Daraja " + lv.l + "</span><b class='t'>" + lvTitle(lv.l) + "</b></div></div><div class='xp'><i style='width:" + Math.round(lv.p * 100) + "%'></i></div>";
   h += "<div class='daily'>" + (d.can ? "<span>Kunlik sovg'a · " + d.streak + "-kun</span><button class='gbtn pulse' type='button' data-daily='1'>+" + fmt(d.amount) + "</button>" : "<span>Kunlik sovg'a olindi · " + d.streak + " kun</span><b>ertaga yana</b>") + "</div>";
   h += "<div class='mlist'><span class='lbl'>Bugungi missiyalar</span>" + pendingMissions.map((m) => "<div class='mrow2'><span>" + m.t + "</span><b>+" + fmt(m.rew) + "</b></div>").join("") + "</div>" + wheelCard() + "</div></aside></div>";
@@ -3412,7 +3432,7 @@ function menuSet(){
 function renderMenu(view){
   MENU.view = view || "main"; CH.mode = "free";
   const ov = $("startOv"); if (!ov) return;
-  ov.innerHTML = MENU.view === "chal" ? menuChal() : MENU.view === "race" ? menuRace() : MENU.view === "board" ? menuBoard() : MENU.view === "tasks" ? menuTasks() : MENU.view === "ach" ? menuAch() : MENU.view === "set" ? menuSet() : menuMain();
+  ov.innerHTML = MENU.view === "chal" ? menuChal() : MENU.view === "race" ? menuRace() : MENU.view === "board" ? menuBoard() : MENU.view === "orace" ? menuORace() : MENU.view === "tasks" ? menuTasks() : MENU.view === "ach" ? menuAch() : MENU.view === "set" ? menuSet() : menuMain();
   ov.scrollTop = 0; renderBoard(); if (MENU.view === "tasks") renderTasks();
 }
 function renderStart(){ renderMenu(MENU.view); }
@@ -3480,7 +3500,7 @@ function update(dt){
 }
 function loop(now){
   const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, raw || 0.016);
-  if (window.__hold || (window.__isPortrait && window.__isPortrait())) { requestAnimationFrame(loop); return; } update(dt); updateRemotes(dt); render(dt); hud(); hudX(dt);
+  if (window.__hold || (window.__isPortrait && window.__isPortrait())) { requestAnimationFrame(loop); return; } raceTick(dt); update(dt); updateRemotes(dt); render(dt); hud(); hudX(dt);
   fpsEma = lerp(fpsEma, 1 / Math.max(raw, 0.001), 0.05);
   if (fpsEma < 38) { lowT += raw; window.__hiT = 0; } else if (fpsEma > 57) { window.__hiT = (window.__hiT || 0) + raw; lowT = 0; } else { lowT = 0; window.__hiT = 0; }
   if (lowT > 2.5) { lowT = 0; fpsEma = 60; if (pixelRatio > 1.5) { pixelRatio = Math.max(1.5, pixelRatio - 0.25); resize(); } else if (quality > 0) { quality--; sun.castShadow = false; } }
@@ -3601,6 +3621,136 @@ document.addEventListener("click", (e) => {
     } catch (err) { if (!err || err.name !== "AbortError") tg(); }
   })();
 });
+
+
+/* ===== v28: online race ===== */
+const RACE = { st: "off", code: "", host: false, me: "r" + Math.random().toString(36).slice(2, 10), ps: new Map(), cps: [], start: null, order: [], my: 0, t0: 0, cnt: 0, hb: 0, pt: 0, ring: null, finT: 0, firstFin: 0, shown: false };
+const RPRIZE = [50000, 25000, 10000];
+const rClean = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, n);
+const rApi = () => (MP.room && MP.room.raceSend && MP.room.raceOn) ? MP.room : null;
+const rName = () => rClean(SAVE.name || "Haydovchi", 14) || "Haydovchi";
+function rSend(o){ const a = rApi(); if (!a) return false; return a.raceSend(Object.assign({ c: RACE.code, id: RACE.me, n: rName() }, o)); }
+function raceRoute(code){
+  for (let tr = 0; tr < 30; tr++) {
+    const r = mulberry(hashStr("race" + code + ":" + tr)), E0 = RIDE_E[(r() * RIDE_E.length) | 0];
+    const cps = [], used = new Set([E0.id]); let n = E0.b, dist = 0, last = E0, ok = true;
+    for (let k = 0; k < 9 && dist < 1500; k++) {
+      const nd = NODES[n], cand = nd.e.map((i) => EDGES[i]).filter((E) => !E.hw && !E.rb && E !== last && E.len > 40 && E.len < 420 && (!E.one || E.a === n) && !used.has(E.id));
+      if (!cand.length) { ok = false; break; }
+      cps.push({ x: nd.x, z: nd.z }); const E = cand[(r() * cand.length) | 0]; used.add(E.id); dist += E.len; last = E; n = E.a === n ? E.b : E.a;
+    }
+    if (cps.length >= 4) {
+      const p = edgePt(E0, E0.len * 0.45);
+      return { cps, start: { x: p.x, z: p.z, tx: p.tx, tz: p.tz }, len: Math.round(dist) };
+    }
+  }
+  return null;
+}
+function menuORace(){
+  const a = rApi();
+  if (!a) return sheet("Onlayn poyga", "<p class='hint'>Onlayn poyga veb versiyada (taksiuz.vercel.app) va internet bilan ishlaydi. Google'siz ham qatnashsa bo'ladi.</p>");
+  if (RACE.st === "off") return sheet("Onlayn poyga", "<p class='hint'>Do'stlaringiz bilan bir vaqtda boshlanadigan jonli poyga. Xona oching, kodni yuboring. Birinchi marraga yetgan yutadi: 1-o'rin +50 000, 2-o'rin +25 000, 3-o'rin +10 000 so'm.</p><button class='btn' type='button' data-or='create'>Xona ochish</button><div class='row2' style='margin-top:10px'><input class='share' id='orCode' maxlength='4' placeholder='Xona kodi' autocomplete='off' autocapitalize='characters'><button class='gbtn' type='button' data-or='join'>Qo'shilish</button></div>");
+  const rows = Array.from(RACE.ps.values()).map((p) => "<div class='mrow2'><span>" + esc(p.n) + (p.id === RACE.me ? " (siz)" : "") + (p.host ? " · xona egasi" : "") + "</span></div>").join("");
+  return sheet("Onlayn poyga", "<span class='lbl'>Xona kodi</span><div class='orc'>" + esc(RACE.code) + "</div><div class='mlist'><span class='lbl'>O'yinchilar (" + RACE.ps.size + ")</span>" + rows + "</div>" + (RACE.host ? "<button class='btn' type='button' data-or='go'>Poygani boshlash</button>" : "<p class='hint'>Xona egasi boshlashini kuting...</p>") + "<button class='btn alt' type='button' data-or='leave' style='margin-top:8px'>Chiqish</button>");
+}
+function raceRefresh(){ const ov = $("startOv"); if (MENU.view === "orace" && ov && !ov.hidden) renderMenu("orace"); }
+function raceHello(){ RACE.ps.set(RACE.me, { id: RACE.me, n: rName(), host: RACE.host, t: performance.now() }); rSend({ k: "hi", h: RACE.host ? 1 : 0 }); }
+function raceReset(){
+  RACE.st = "off"; RACE.code = ""; RACE.host = false; RACE.ps.clear(); RACE.cps = []; RACE.order = []; RACE.my = 0; RACE.shown = false;
+  if (RACE.ring) RACE.ring.visible = false; document.body.classList.remove("race-on");
+  ["raceHud", "raceCnt", "raceRes"].forEach((id) => { const e = $(id); if (e) e.style.display = "none"; });
+  if (typeof WP !== "undefined") WP = null;
+}
+function raceBegin(order){
+  const rt = raceRoute(RACE.code); if (!rt) { toast("Yo'l topilmadi, qayta urinib ko'ring", "bad"); return; }
+  RACE.cps = rt.cps; RACE.start = rt.start; RACE.order = order.slice(0, 12); RACE.my = 0; RACE.shown = false; RACE.finT = 0; RACE.firstFin = 0;
+  RACE.ps.forEach((p) => { p.cp = 0; p.d = 9999; p.fin = 0; });
+  RACE.order.forEach((id) => { if (!RACE.ps.has(id)) RACE.ps.set(id, { id, n: "Haydovchi", cp: 0, d: 9999, fin: 0 }); });
+  RACE.st = "count"; RACE.cnt = 4.2; document.body.classList.add("race-on");
+  $("startOv").hidden = true; $("endOv").hidden = true; $("garageOv").hidden = true;
+  startShift(); respawnTraffic(8); S.left = SHIFT;
+  const k = Math.max(0, RACE.order.indexOf(RACE.me)), st = rt.start, col = k % 2, row = (k / 2) | 0;
+  P.x = st.x + (-st.tz) * (2 + col * 3.6) - st.tx * row * 7.5; P.z = st.z + st.tx * (2 + col * 3.6) - st.tz * row * 7.5; P.yaw = Math.atan2(st.tx, st.tz); camYaw = P.yaw;
+  if (!RACE.ring) {
+    RACE.ring = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 26, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x35e0ff, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    scene.add(RACE.ring);
+  }
+  RACE.ring.visible = true; toast("Poyga! " + RACE.cps.length + " ta nazorat punkti, ~" + rt.len + " m", "good");
+}
+function raceRank(){
+  const arr = Array.from(RACE.ps.values()).filter((p) => RACE.order.includes(p.id));
+  const key = (p) => p.fin ? 1e7 - p.fin : (p.cp || 0) * 1e4 - Math.min(9999, p.d || 9999);
+  arr.sort((a, b) => key(b) - key(a)); return arr;
+}
+function raceShowResult(){
+  RACE.shown = true; const rk = raceRank(), me = rk.findIndex((p) => p.id === RACE.me);
+  let prize = 0; if (RACE.order.length >= 2 && me >= 0 && me < 3 && RACE.ps.get(RACE.me).fin) { prize = RPRIZE[me]; SAVE.bank += prize; persist(); }
+  let el = $("raceRes"); if (!el) { el = document.createElement("div"); el.id = "raceRes"; document.body.appendChild(el); }
+  el.textContent = ""; const box = document.createElement("div"); box.className = "rc"; const h = document.createElement("h3");
+  h.textContent = me === 0 ? "Siz g'olibsiz!" : me >= 0 ? (me + 1) + "-o'rin" : "Poyga tugadi"; box.appendChild(h);
+  rk.forEach((p, i) => { const r = document.createElement("div"); r.className = "rr" + (p.id === RACE.me ? " me" : ""); const a = document.createElement("span"), b = document.createElement("b");
+    a.textContent = (i + 1) + ". " + p.n; b.textContent = p.fin ? p.fin.toFixed(1) + " s" : "yetib kelmadi"; r.appendChild(a); r.appendChild(b); box.appendChild(r); });
+  if (prize) { const p = document.createElement("div"); p.className = "rr"; p.textContent = "Mukofot: +" + fmt(prize) + " so'm"; box.appendChild(p); Snd.coin(); }
+  const bt = document.createElement("button"); bt.type = "button"; bt.textContent = "Bosh menyuga";
+  bt.onclick = () => { el.style.display = "none"; raceReset(); try { flushRefuel(); } catch (e) {} S.mode = "ended"; killRide(); P.v = 0; CH.mode = "free"; MENU.view = "main"; renderStart(); $("startOv").hidden = false; };
+  box.appendChild(bt); el.appendChild(box); el.style.display = "flex";
+}
+function raceTick(dt){
+  const a = rApi();
+  if (RACE.st === "lobby" || RACE.st === "off") return;
+  if (S.mode !== "playing" || !a) { raceReset(); return; }
+  S.spawnT = 1e9; S.left = SHIFT; if (ride) { killRide(); bPick.g.visible = false; bDest.g.visible = false; }
+  const hud = $("raceHud") || (() => { const e = document.createElement("div"); e.id = "raceHud"; document.body.appendChild(e); return e; })();
+  const cnt = $("raceCnt") || (() => { const e = document.createElement("div"); e.id = "raceCnt"; document.body.appendChild(e); return e; })();
+  const me = RACE.ps.get(RACE.me);
+  if (RACE.st === "count") {
+    RACE.cnt -= dt; P.v = 0; P.throttle = 0; IN.gas = false; cnt.style.display = "flex"; cnt.textContent = RACE.cnt > 0.9 ? String(Math.ceil(RACE.cnt - 0.9)) : "GO!";
+    if (RACE.cnt <= 0) { RACE.st = "run"; RACE.t0 = performance.now() / 1000; cnt.style.display = "none"; Snd.beep(); }
+    hud.style.display = "flex"; hud.textContent = "Tayyor turing..."; return;
+  }
+  const el = performance.now() / 1000 - RACE.t0;
+  if (RACE.st === "run") {
+    const cp = RACE.cps[RACE.my]; const d = cp ? Math.hypot(cp.x - P.x, cp.z - P.z) : 0;
+    if (cp) { WP = { x: cp.x, z: cp.z }; RACE.ring.position.set(cp.x, 12, cp.z); RACE.ring.material.color.setHex(RACE.my === RACE.cps.length - 1 ? 0xffd447 : 0x35e0ff); }
+    if (cp && d < 18) {
+      RACE.my++; Snd.coin();
+      if (RACE.my >= RACE.cps.length) { RACE.st = "done"; me.fin = el; me.cp = RACE.my; RACE.finT = performance.now(); rSend({ k: "fin", t: +el.toFixed(2) }); RACE.ring.visible = false; WP = null; toast("Marra! Natija: " + el.toFixed(1) + " s", "good"); }
+      else floatText("Nazorat punkti " + RACE.my + "/" + RACE.cps.length, "");
+    }
+    me.cp = RACE.my; me.d = d;
+    RACE.pt -= dt; if (RACE.pt <= 0 && RACE.st === "run") { RACE.pt = 0.3; rSend({ k: "p", cp: RACE.my, d: Math.round(d) }); }
+  }
+  const rk = raceRank(), pos = rk.findIndex((p) => p.id === RACE.me) + 1;
+  hud.style.display = "flex"; hud.innerHTML = "<span>O'rin <b>" + pos + "/" + rk.length + "</b></span><span>KP <b>" + Math.min(RACE.my + (RACE.st === "run" ? 1 : 0), RACE.cps.length) + "/" + RACE.cps.length + "</b></span><span><b>" + (me && me.fin ? me.fin : el).toFixed(1) + " s</b></span>";
+  const done = rk.filter((p) => p.fin).length;
+  if (RACE.st === "done" && !RACE.shown && (done >= rk.length || performance.now() - RACE.finT > 60000 || (done >= 1 && performance.now() - RACE.finT > 25000 && false))) raceShowResult();
+}
+(function raceInit(){
+  setInterval(() => {
+    if (RACE.st !== "lobby") return; raceHello(); const now = performance.now(); let ch = false;
+    RACE.ps.forEach((p, id) => { if (id !== RACE.me && now - p.t > 9000) { RACE.ps.delete(id); ch = true; } }); if (ch) raceRefresh();
+  }, 1500);
+  const tryBind = () => {
+    const a = rApi(); if (!a) { setTimeout(tryBind, 1500); return; }
+    a.raceOn((d) => {
+      if (!d || typeof d !== "object" || d.c !== RACE.code || !RACE.code || typeof d.id !== "string" || d.id === RACE.me) return;
+      const id = rClean(d.id, 16), n = rClean(d.n, 14) || "Haydovchi";
+      if (d.k === "hi") { if (RACE.st === "lobby") { const o = RACE.ps.get(id), nw = !o || o.n !== n || o.host !== !!d.h; RACE.ps.set(id, { id, n, host: !!d.h, t: performance.now() }); if (nw) raceRefresh(); } }
+      else if (d.k === "go") { if (RACE.st === "lobby" && S.mode !== "playing" && Array.isArray(d.ord) && d.ord.includes(RACE.me)) raceBegin(d.ord.map((x) => rClean(x, 16))); }
+      else if (d.k === "p") { const p = RACE.ps.get(id); if (p && RACE.st !== "lobby") { p.cp = Math.max(0, Math.min(30, d.cp | 0)); p.d = Math.max(0, Math.min(99999, +d.d || 0)); } }
+      else if (d.k === "fin") { const p = RACE.ps.get(id); if (p && RACE.st !== "lobby") { p.fin = Math.max(1, Math.min(9999, +d.t || 0)); p.cp = 99; } }
+    });
+  };
+  tryBind();
+  document.addEventListener("click", (e) => {
+    const m = e.target.closest ? e.target.closest("[data-m]") : null; if (m && m.dataset.m !== "orace" && RACE.st === "lobby") raceReset();
+    const t = e.target.closest ? e.target.closest("[data-or]") : null; if (!t) return; const a = t.dataset.or;
+    if (a === "create") { const al = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let c = ""; for (let i = 0; i < 4; i++) c += al[(Math.random() * al.length) | 0]; RACE.code = c; RACE.host = true; RACE.st = "lobby"; RACE.ps.clear(); RACE.hb = 2; raceHello(); renderMenu("orace"); }
+    else if (a === "join") { const c = rClean(($("orCode") || {}).value, 4).toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c.length < 4) { toast("4 belgili kodni kiriting", "bad"); return; } RACE.code = c; RACE.host = false; RACE.st = "lobby"; RACE.ps.clear(); RACE.hb = 2; raceHello(); renderMenu("orace"); }
+    else if (a === "leave") { raceReset(); renderMenu("orace"); }
+    else if (a === "go") { if (!RACE.host || RACE.st !== "lobby") return; const ord = Array.from(RACE.ps.keys()); rSend({ k: "go", ord }); raceBegin(ord); }
+  });
+})();
 
 window.__taxi = { S, P, IN, start: startShift, newRide, camera, scene, GLBC, WX, update, setCar: buildPlayerCar, SAVE, SIGNALS, RADARS, exitNpcs, lightState, pickCar, paintMat, CH, startChallenge, submitScore, getRows: () => ROWS, chSpec, chPrepare, utcKey, getRide: () => ride, S, WX, POL, EV, COINS, RTYPES, tune, claimDaily, dailyInfo, checkAch, ACH, startChase: () => { POL.pending = true; }, resetExtra, updateExtra, getPlayer: () => player, renderer, scene, traffic: () => traffic, ride: () => ride, setQuality: (q) => { quality = q; applyQuality(); } };
 requestAnimationFrame(loop);
