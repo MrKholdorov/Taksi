@@ -22,6 +22,15 @@
 #chatBox input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;padding:8px 10px;font-size:16px}
 #chatBox form button{border:0;border-radius:10px;background:#ffc82e;color:#241a00;font:800 13px Manrope,system-ui,sans-serif;padding:0 14px;cursor:pointer}
 </style><style>#pwaBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:62;display:none;padding:8px 16px;border-radius:999px;border:0;background:#ffc82e;color:#241a00;font:800 12px Manrope,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}#pwaTip{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:62;display:none;max-width:min(360px,80vw);padding:8px 12px;border-radius:12px;background:rgba(10,18,26,.94);color:#f4f1e8;font:600 12px/1.4 Manrope,system-ui,sans-serif;text-align:center}</style><style>
+/* ===== v32 typography ===== */
+html{-webkit-text-size-adjust:100%;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+body,button,input,select,textarea{font-family:var(--f-body)}
+.gbtn,.mb,.polbar,.wal,.mbtn small,.chip small,.chip label{font-family:var(--f-body)!important}
+h1,h2,h3,.logo h1,.mbtn,.sheet h2,.sheet h3{font-family:var(--f-display);letter-spacing:.01em}
+.hint,.sheet p{font-size:12.5px;line-height:1.45}
+.sheet,.mn,.ui{font-synthesis:none}
+.mb{white-space:nowrap!important}
+</style><style>
 /* ===== v28 ===== */
 body.race-on .top .chip:nth-child(2),body.race-on #banner,body.race-on #mission,body.race-on #exitEnd{display:none!important}
 #raceHud{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:57;display:none;gap:10px;align-items:center;padding:6px 14px;border-radius:999px;background:rgba(10,18,26,.82);border:1px solid rgba(255,255,255,.2);color:#f4f1e8;font:800 13px var(--f-body);pointer-events:none;white-space:nowrap}
@@ -74,7 +83,7 @@ body.race-on .top .chip:nth-child(2),body.race-on #banner,body.race-on #mission,
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@600;800&display=swap">
 <style>
 /* Layout: full-screen 3D dusk city. Taximeter and map float on top, steering wheel bottom-left, brake and gas pedals bottom-right. One committed night look. */
 :root{
@@ -82,7 +91,7 @@ body.race-on .top .chip:nth-child(2),body.race-on #banner,body.race-on #mission,
   --ink:#eef6f8; --muted:#9bb5bd; --glass:rgba(8,18,22,.68); --glass-line:rgba(255,255,255,.16);
   --accent:#35c4d8; --taxi:#ffc82e; --taxi-ink:#241a00; --good:#4fcf88; --bad:#ff6d66; --lcd:#ffcb2f;
   --card:#0f1f24; --card-2:#142830; --line:#223a42;
-  --f-display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --f-display:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
 }
@@ -3894,6 +3903,16 @@ try { applyGfx(); } catch (e) { console.error("applyGfx", e.message); }
     blossoms.forEach((t, i) => { d3.position.set(t.x, 0.05, t.z); d3.rotation.set(0, r() * 6, 0); d3.scale.setScalar(t.s); d3.updateMatrix(); T.setMatrixAt(i, d3.matrix); L.setMatrixAt(i, d3.matrix); L.setColorAt(i, cc.set(pk[(r() * pk.length) | 0])); });
     [T, L].forEach((m) => { m.castShadow = true; m.frustumCulled = false; scene.add(m); }); L.instanceColor.needsUpdate = true;
   }
+})();
+
+
+/* ===== v32: Uzbek apostrophes ===== */
+(function(){
+  const RE = /([oOgG])['’‘`´](?=[A-Za-zА-Яа-я])/g, SK = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1 };
+  const fix = (n) => { if (n.nodeType === 3) { const p = n.parentNode; if (!p || SK[p.nodeName] || (p.closest && p.closest("#chatList,#chatFeed"))) return; const t = n.nodeValue; if (t.indexOf("'") < 0 && t.indexOf("’") < 0) return; const u = t.replace(RE, "$1ʻ"); if (u !== t) n.nodeValue = u; } else if (n.nodeType === 1 && !SK[n.nodeName]) { for (let c = n.firstChild; c; c = c.nextSibling) fix(c); if (n.placeholder && /'/.test(n.placeholder)) n.placeholder = n.placeholder.replace(RE, "$1ʻ"); } };
+  let q = false; const run = () => { q = false; fix(document.body); };
+  new MutationObserver(() => { if (!q) { q = true; requestAnimationFrame(run); } }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  run();
 })();
 
 window.__taxi = { S, P, IN, start: startShift, newRide, camera, scene, GLBC, WX, update, setCar: buildPlayerCar, SAVE, SIGNALS, RADARS, exitNpcs, lightState, pickCar, paintMat, CH, startChallenge, submitScore, getRows: () => ROWS, chSpec, chPrepare, utcKey, getRide: () => ride, S, WX, POL, EV, COINS, RTYPES, tune, claimDaily, dailyInfo, checkAch, ACH, startChase: () => { POL.pending = true; }, resetExtra, updateExtra, getPlayer: () => player, renderer, scene, traffic: () => traffic, ride: () => ride, setQuality: (q) => { quality = q; applyQuality(); } };
