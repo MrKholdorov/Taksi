@@ -5,9 +5,38 @@
 #loginGate button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;border:0;border-radius:12px;font:700 15px Manrope,system-ui,sans-serif;cursor:pointer;margin-top:8px}
 #loginGate .gg{background:#fff;color:#222}#loginGate .gs{background:transparent;color:#f4f1e8;border:1px solid rgba(255,255,255,.28)}
 #loginGate .er{color:#ff8a80;font-size:12px;min-height:16px;margin-top:8px}
-#userChip{position:fixed;left:8px;top:8px;z-index:60;display:none;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;background:rgba(10,18,24,.72);color:#f4f1e8;font:700 12px Manrope,system-ui,sans-serif;border:1px solid rgba(255,255,255,.16)}
+#userChip{position:fixed;right:8px;bottom:8px;z-index:60;display:none;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;background:rgba(10,18,24,.72);color:#f4f1e8;font:700 12px Manrope,system-ui,sans-serif;border:1px solid rgba(255,255,255,.16)}
 #userChip button{background:none;border:0;color:#f2b705;font:inherit;cursor:pointer;padding:2px 4px}
+</style><style>
+#chatBtn{position:fixed;left:8px;bottom:8px;z-index:61;display:none;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:rgba(10,18,24,.72);color:#f4f1e8;font:800 12px Manrope,system-ui,sans-serif;border:1px solid rgba(255,255,255,.16);cursor:pointer;touch-action:manipulation}
+#chatBtn i{display:none;width:8px;height:8px;border-radius:50%;background:#ff5252}
+#chatFeed{position:fixed;left:8px;bottom:50px;z-index:55;width:min(300px,42vw);display:flex;flex-direction:column;gap:3px;pointer-events:none}
+#chatFeed div{background:rgba(8,14,20,.6);color:#f4f1e8;font:600 12px/1.3 Manrope,system-ui,sans-serif;padding:4px 9px;border-radius:10px;word-break:break-word;transition:opacity .6s}
+#chatFeed b{color:#ffe27a}
+#chatBox{position:fixed;left:8px;bottom:50px;z-index:9400;width:min(330px,48vw);height:min(190px,50vh);display:none;flex-direction:column;background:rgba(8,14,22,.92);border:1px solid rgba(255,255,255,.18);border-radius:14px;color:#f4f1e8;font-family:Manrope,system-ui,sans-serif;overflow:hidden}
+#chatBox .ch{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;font:800 12px Manrope,system-ui,sans-serif;border-bottom:1px solid rgba(255,255,255,.12)}
+#chatBox .ch button{background:none;border:0;color:#f2b705;font:800 12px Manrope,system-ui,sans-serif;cursor:pointer}
+#chatList{flex:1;overflow:auto;padding:6px 10px;font-size:12px;line-height:1.35;display:flex;flex-direction:column;gap:3px}
+#chatList b{color:#ffe27a}#chatList .me b{color:#7be0ff}
+#chatBox form{display:flex;gap:6px;padding:6px;border-top:1px solid rgba(255,255,255,.12)}
+#chatBox input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;padding:8px 10px;font-size:16px}
+#chatBox form button{border:0;border-radius:10px;background:#ffc82e;color:#241a00;font:800 13px Manrope,system-ui,sans-serif;padding:0 14px;cursor:pointer}
 </style>
+<style>
+/* ===== v24 ===== */
+#joy,#swRing{display:none!important}
+.chk,.logo .plate{display:none!important}
+.ui .top{grid-template-columns:minmax(0,1fr) repeat(4,auto)}
+.ui .controls{justify-content:flex-end!important}
+.hbtn{pointer-events:auto;cursor:pointer;border:0;color:#f4f1e8;font:800 13px/1 var(--f-body);padding:7px 12px;min-width:44px;display:grid;place-items:center;touch-action:manipulation}
+.hbtn small{display:block;font:800 8.5px/1 var(--f-body);letter-spacing:.14em;color:#9fb6d6;margin-top:3px}
+#exitOv{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;background:rgba(5,8,14,.62);padding:12px}
+#exitOv .xc{width:min(380px,92vw);text-align:center;background:linear-gradient(160deg,rgba(30,42,66,.96),rgba(8,12,22,.96));border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:18px 20px;color:#f4f1e8;font-family:var(--f-body)}
+#exitOv h3{margin:0 0 6px;font:800 18px var(--f-display)}#exitOv p{margin:0 0 12px;font-size:13px;opacity:.78;line-height:1.4}
+#exitOv button{display:block;width:100%;min-height:44px;border:0;border-radius:12px;font:800 14px var(--f-body);margin-top:8px;cursor:pointer}
+#exitOv .go{background:#ffc82e;color:#241a00}#exitOv .out{background:transparent;color:#f4f1e8;border:1px solid rgba(255,255,255,.28)}
+</style>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@600;800&display=swap">
@@ -244,6 +273,7 @@ body{margin:0;background:#0a1418;color:var(--ink);font-family:var(--f-body);over
 </style>
 
 <div id="portraitLock"><div class="ph"></div><b>Telefonni yotiq qiling</b><span>Taksi Smenasi faqat gorizontal (landscape) ekranda o'ynaladi</span><button id="plFs" type="button">To'liq ekran</button></div>
+<div id="exitOv"><div class="xc"><h3>Bosh menyuga chiqasizmi?</h3><p>Shu smena natijasi saqlanmaydi. Tushum va reytingga hisoblanmaydi.</p><button class="go" id="exitStay" type="button">Davom etish</button><button class="out" id="exitEnd" type="button">Smenani tugatish (natija bilan)</button><button class="out" id="exitMenu" type="button">Bosh menyuga chiqish</button></div></div>
 <div class="game" id="game">
   <div id="swRing"><div id="swKnob"></div></div>
   <canvas id="gl" aria-label="3D shahar"></canvas>
@@ -259,7 +289,7 @@ body{margin:0;background:#0a1418;color:var(--ink);font-family:var(--f-body);over
         </div>
         <div class="glass chip"><span class="lbl">Smena</span><b class="chipv" id="clock">4:00</b></div>
         <div class="glass chip"><span class="lbl">Reyting</span><b class="chipv" id="rating">4.5 ★</b></div>
-        <div class="glass chip" id="plChip" hidden><span class="lbl">Onlayn</span><b class="chipv" id="plN">1</b></div>
+        <button class="glass chip hbtn" id="exitBtn" type="button" aria-label="Bosh menyu">&#10005;<small>MENYU</small></button><div class="glass chip" id="plChip" hidden><span class="lbl">Onlayn</span><b class="chipv" id="plN">1</b></div>
       </div>
       <div class="banner" id="banner">Smena hali boshlanmagan</div>
       <div class="mission" id="mission" hidden></div>
@@ -308,7 +338,7 @@ body{margin:0;background:#0a1418;color:var(--ink);font-family:var(--f-body);over
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <div id="loginGate"><div class="lg"><h1>Taksi Smenasi 3D</h1><p>Reytingda qatnashish va do'stlar bilan onlayn o'ynash uchun Google orqali kiring.</p>
 <button class="gg" id="lgGoogle" type="button"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Google bilan kirish</button>
-<button class="gs" id="lgGuest" type="button">Mehmon sifatida o'ynash (reytingsiz)</button><div class="er" id="lgErr"></div></div></div><div id="userChip"><span id="ucName"></span><button id="ucOut" type="button">Chiqish</button></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<button class="gs" id="lgGuest" type="button">Mehmon sifatida o'ynash (reytingsiz)</button><div class="er" id="lgErr"></div></div></div><div id="userChip"><span id="ucName"></span><button id="ucOut" type="button">Chiqish</button></div><button id="chatBtn" type="button">Chat<i id="chatDot"></i></button><div id="chatFeed"></div><div id="chatBox"><div class="ch"><span>Onlayn chat</span><button id="chatX" type="button">Yopish</button></div><div id="chatList"></div><form id="chatForm" autocomplete="off"><input id="chatIn" maxlength="120" placeholder="Xabar yozing..." enterkeyhint="send"><button type="submit">Yubor</button></form></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 (function(){
   var URL_ = "https://wdfcqmthgvjjkpgtsjvz.supabase.co", KEY_ = "sb_publishable_Y3q9xUNcxS07O4J2D_h6oA_K3wwY-41";
@@ -317,7 +347,7 @@ body{margin:0;background:#0a1418;color:var(--ink);font-family:var(--f-body);over
   var uid = null; try { uid = localStorage.getItem("taksi_uid"); } catch (e) {}
   if (!uid) { uid = "u" + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); try { localStorage.setItem("taksi_uid", uid); } catch (e) {} }
   window.__UID = uid;
-  var peers = new Map(), mine = {}, ch = null, ready = false, lastSend = 0;
+  var peers = new Map(), mine = {}, ch = null, ready = false, lastSend = 0, chatH = [];
   function connect(){
     if (!window.__SB) return null;
     ch = window.__SB.channel("taksi-lobby", { config: { broadcast: { self: false, ack: false } } });
@@ -325,10 +355,17 @@ body{margin:0;background:#0a1418;color:var(--ink);font-family:var(--f-body);over
       var d = m && m.payload; if (!d || typeof d.id !== "string" || d.id === uid) return;
       peers.set(d.id, { peer: d.id, kind: "viewer", isMe: false, updatedAt: Date.now(), presence: d.p || {} });
     });
+    ch.on("broadcast", { event: "c" }, function (m) {
+      var d = m && m.payload; if (!d || typeof d.id !== "string" || d.id === uid) return;
+      chatH.forEach(function (f) { try { f(d); } catch (e) {} });
+    });
     ch.subscribe(function (st) { ready = st === "SUBSCRIBED"; });
     return ch;
   }
   var api = {
+    chatReady: function () { return ready; },
+    chatOn: function (f) { chatH.push(f); },
+    chatSend: function (n, t) { if (!ch || !ready) return false; try { ch.send({ type: "broadcast", event: "c", payload: { id: uid, n: n, t: t } }); return true; } catch (e) { return false; } },
     presence: function (p) {
       mine = p; if (!ch || !ready) return;
       var n = Date.now(); if (n - lastSend < 120) return; lastSend = n;
@@ -687,7 +724,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: true }); }
 catch (e) { $("fatal").hidden = false; return; }
 const coarse = !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches);
-let pixelRatio = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 1.75);
+let pixelRatio = Math.min(window.devicePixelRatio || 1, coarse ? 2.25 : 2); const PR_MAX = pixelRatio;
 renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -702,7 +739,7 @@ const SUN = new THREE.Vector3(-0.5, 0.72, 0.55).normalize();
 const hemi = new THREE.HemisphereLight(0xffd7b0, 0x3a4650, 0.9); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffc891, 1.05);
 sun.castShadow = true;
-sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
+sun.shadow.mapSize.set(coarse ? 1536 : 2048, coarse ? 1536 : 2048);
 Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 10, far: 280 });
 sun.shadow.bias = -0.0006;
 scene.add(sun); scene.add(sun.target);
@@ -1689,7 +1726,7 @@ function buildPlayerCar(id){
   const sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.24, 0.4), [sm, sm, sd, sd, sm, sm]); sign.position.set(0, parts.cabTop + 0.19, zMid); body.add(sign);
   const chk = canvasTex(256, 32, (g) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? "#111" : "#fff"; g.fillRect(i * 16, j * 16, 16, 16); } });
   const chkMat = new THREE.MeshBasicMaterial({ map: chk });
-  [-1, 1].forEach((sx) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(m.L * 0.55, 0.14), chkMat); p.position.set(sx * ((gb && gb.halfW || m.W / 2) + 0.012), gb ? gb.roof * 0.36 : m.hy - 0.08, gb ? (gb.zmin + gb.zmax) / 2 : 0); p.rotation.y = sx * Math.PI / 2; body.add(p); });
+  [].forEach((sx) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(m.L * 0.55, 0.14), chkMat); p.position.set(sx * ((gb && gb.halfW || m.W / 2) + 0.012), gb ? gb.roof * 0.36 : m.hy - 0.08, gb ? (gb.zmin + gb.zmax) / 2 : 0); p.rotation.y = sx * Math.PI / 2; body.add(p); });
   const blob = new THREE.Mesh(blobGeo, blobMat); blob.position.y = 0.09; blob.scale.set(m.W / 1.9, 1, m.L / 4.4); root.add(blob);
   const poolTex = canvasTex(128, 256, (g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, "rgba(255,238,190,.85)"); gr.addColorStop(1, "rgba(255,238,190,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(w * 0.32, h); g.lineTo(w * 0.68, h); g.lineTo(w * 0.98, 0); g.lineTo(w * 0.02, 0); g.closePath(); g.fill(); });
   const poolGeo = new THREE.PlaneGeometry(9, 17); poolGeo.rotateX(-Math.PI / 2);
@@ -2800,8 +2837,9 @@ function render(dt){
 /* ============ main loop ============ */
 let last = performance.now(), fpsEma = 60, lowT = 0, quality = 2;
 function applyQuality(){
-  if (quality <= 1) sun.castShadow = false;
-  if (quality <= 0) { pixelRatio = 1; resize(); }
+  if (quality <= 0) { sun.castShadow = false; pixelRatio = Math.min(pixelRatio, 1.4); }
+  else pixelRatio = Math.min(pixelRatio, Math.max(1.5, PR_MAX - 0.5));
+  resize();
 }
 /* ============ extras: weather, night, ride types, events, coins, police, tuning, achievements ============ */
 const BRAND = "Safranbonu";
@@ -3400,14 +3438,31 @@ function update(dt){
 }
 function loop(now){
   const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, raw || 0.016);
-  if (window.__isPortrait && window.__isPortrait()) { requestAnimationFrame(loop); return; } update(dt); updateRemotes(dt); render(dt); hud(); hudX(dt);
+  if (window.__hold || (window.__isPortrait && window.__isPortrait())) { requestAnimationFrame(loop); return; } update(dt); updateRemotes(dt); render(dt); hud(); hudX(dt);
   fpsEma = lerp(fpsEma, 1 / Math.max(raw, 0.001), 0.05);
   if (fpsEma < 36) lowT += raw; else lowT = 0;
-  if (lowT > 2.5 && quality > 0) { quality--; applyQuality(); lowT = 0; fpsEma = 60; }
+  if (lowT > 4 && quality > 0) { quality--; applyQuality(); lowT = 0; fpsEma = 60; }
   requestAnimationFrame(loop);
 }
 
 buildPlayerCar(SAVE.car); renderStart(); resetPlayer(); respawnTraffic(14); resize();
+
+/* ===== v24: exit to menu ===== */
+(function(){
+  const ov = $("exitOv");
+  const show = (v) => { ov.style.display = v ? "flex" : "none"; window.__hold = !!v; if (v) { IN.gas = IN.brake = false; $("gas").classList.remove("on"); $("brake").classList.remove("on"); } };
+  $("exitBtn").addEventListener("click", () => { if (S.mode === "playing") show(true); });
+  $("exitStay").addEventListener("click", () => show(false));
+  $("exitEnd").addEventListener("click", () => { show(false); if (S.mode === "playing") endShift(); });
+  $("exitMenu").addEventListener("click", () => {
+    show(false); if (S.mode !== "playing") return;
+    try { flushRefuel(); } catch (e) {} try { endChase(); } catch (e) {}
+    S.mode = "ended"; killRide(); bPick.g.visible = false; bDest.g.visible = false; P.v = 0; S.refueling = false; IN.gas = IN.brake = false;
+    $("gas").classList.remove("on"); $("brake").classList.remove("on"); $("endOv").hidden = true; $("garageOv").hidden = true;
+    CH.mode = "free"; renderStart(); $("startOv").hidden = false;
+  });
+})();
+
 window.__taxi = { S, P, IN, start: startShift, newRide, camera, scene, GLBC, WX, update, setCar: buildPlayerCar, SAVE, SIGNALS, RADARS, exitNpcs, lightState, pickCar, paintMat, CH, startChallenge, submitScore, getRows: () => ROWS, chSpec, chPrepare, utcKey, getRide: () => ride, S, WX, POL, EV, COINS, RTYPES, tune, claimDaily, dailyInfo, checkAch, ACH, startChase: () => { POL.pending = true; }, resetExtra, updateExtra, getPlayer: () => player, renderer, scene, traffic: () => traffic, ride: () => ride, setQuality: (q) => { quality = q; applyQuality(); } };
 requestAnimationFrame(loop);
 })();
@@ -3451,6 +3506,42 @@ requestAnimationFrame(loop);
   document.getElementById("lgGuest").onclick = function () { try { sessionStorage.setItem("taksi_guest", "1"); } catch (e) {} gate.style.display = "none"; };
   document.getElementById("ucOut").onclick = function () { sb.auth.signOut().then(function () { try { sessionStorage.removeItem("taksi_guest"); } catch (e) {} location.reload(); }); };
   setInterval(function () { try { var m = window.__taxi && window.__taxi.S && window.__taxi.S.mode; if (window.__AUTH) chip.style.display = (m === "playing") ? "none" : "flex"; } catch (e) {} }, 700);
+})();
+</script>
+
+<script>
+(function(){
+  var btn = document.getElementById("chatBtn"), box = document.getElementById("chatBox"), list = document.getElementById("chatList"), feed = document.getElementById("chatFeed"), inp = document.getElementById("chatIn"), dot = document.getElementById("chatDot");
+  var lastIn = {}, lastOut = 0;
+  function clean(t, n) { return String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, n); }
+  function add(name, text, mine) {
+    var row = document.createElement("div"); if (mine) row.className = "me";
+    var b = document.createElement("b"); b.textContent = name + ": "; var sp = document.createElement("span"); sp.textContent = text; row.appendChild(b); row.appendChild(sp);
+    list.appendChild(row); while (list.childNodes.length > 40) list.removeChild(list.firstChild); list.scrollTop = list.scrollHeight;
+    var f = document.createElement("div"), fb = document.createElement("b"), fs = document.createElement("span"); fb.textContent = name + ": "; fs.textContent = text; f.appendChild(fb); f.appendChild(fs); feed.appendChild(f);
+    while (feed.childNodes.length > 4) feed.removeChild(feed.firstChild);
+    setTimeout(function () { f.style.opacity = "0"; setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 700); }, 9000);
+    if (!mine && box.style.display !== "flex") dot.style.display = "inline-block";
+  }
+  function setup() {
+    var api = window.__taksiRoomApi; if (!api) return;
+    api.chatOn(function (d) {
+      var n = clean(d.n, 14) || "Haydovchi", t = clean(d.t, 120); if (!t) return;
+      var now = Date.now(); if (now - (lastIn[d.id] || 0) < 600) return; lastIn[d.id] = now; add(n, t, false);
+    });
+    btn.onclick = function () { box.style.display = box.style.display === "flex" ? "none" : "flex"; feed.style.display = box.style.display === "flex" ? "none" : "flex"; dot.style.display = "none"; if (box.style.display === "flex") list.scrollTop = list.scrollHeight; };
+    document.getElementById("chatX").onclick = function () { box.style.display = "none"; feed.style.display = "flex"; };
+    ["keydown", "keyup", "keypress"].forEach(function (ev) { inp.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+    document.getElementById("chatForm").onsubmit = function (e) {
+      e.preventDefault(); var t = clean(inp.value, 120); if (!t) return;
+      var now = Date.now(); if (now - lastOut < 1000) return;
+      var nm = clean((window.__taxi && window.__taxi.SAVE && window.__taxi.SAVE.name) || (window.__AUTH && window.__AUTH.name) || "Haydovchi", 14) || "Haydovchi";
+      if (!api.chatSend(nm, t)) { add("Tizim", "Chatga ulanmagan, biroz kuting.", false); return; }
+      lastOut = now; add(nm, t, true); inp.value = "";
+    };
+    setInterval(function () { btn.style.display = window.__AUTH ? "flex" : "none"; if (!window.__AUTH) { box.style.display = "none"; } }, 700);
+  }
+  if (window.__taksiRoomApi) setup();
 })();
 </script>
 </html>
