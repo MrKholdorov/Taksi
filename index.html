@@ -1478,8 +1478,8 @@ let envTex = null, envRT = null;
 })();
 
 /* ============ traffic lights, radars, fines ============ */
-const CYC = 20;
-function lightState(i, j, axis, t){ let u = (t + i * 3 + j * 5) % CYC; if (axis === "x") u = (u + 10) % CYC; return u < 8 ? 0 : (u < 9.5 ? 1 : 2); }
+const CYC = 24;
+function lightState(i, j, axis, t){ let u = (t + i * 3 + j * 5) % CYC; if (axis === "x") u = (u + 12) % CYC; return u < 8 ? 0 : (u < 9.5 ? 1 : 2); }
 const SIGNODES = (function(){ const out = [], want = [10, 6, 5];
     CITIES.forEach((c) => { const cand = []; NODES.forEach((n, id) => { if (n.e.length < 4 || n.city !== c.id) return; const big = n.e.filter((e) => EDGES[e].w >= 12 && !EDGES[e].rb && !EDGES[e].hw).length; if (big < 3) return; const d = Math.hypot(n.x - c.x, n.z - c.z); if (d > c.R - 120 || d < c.rb + 30) return; cand.push({ id, x: n.x, z: n.z, d }); });
       cand.sort((a, b) => a.d - b.d); const got = []; for (const q of cand) { if (got.length >= want[c.id]) break; if (got.some((g) => Math.hypot(g.x - q.x, g.z - q.z) < 150)) continue; got.push(q); } got.forEach((g) => out.push({ id: g.id, x: g.x, z: g.z })); });
@@ -2057,6 +2057,7 @@ function respawnTraffic(n){
   traffic.forEach((c) => scene.remove(c.root)); traffic = [];
   for (let i = 0; i < n; i++) spawnTrafficCar(70);
 }
+const UNODES = (function(){ const sg = new Set(SIGNODES.map((q) => q.id)); return NODES.filter((n, i) => n.e.length >= 3 && !sg.has(n.id !== undefined ? n.id : i)).map((n) => { n.own = null; n.t = 0; return n; }); })();
 function updateTraffic(dt){
   for (const c of traffic) {
     c.hk = (c.hk || 0) - dt;
@@ -2066,8 +2067,10 @@ function updateTraffic(dt){
       let tg = c.q[0];
       if (Math.hypot(tg.x - c.x, tg.z - c.z) < 3.4) { c.q.shift(); extendQueue(c); tg = c.q[0]; }
       const diff = wrapAng(Math.atan2(tg.x - c.x, tg.z - c.z) - c.yaw);
-      c.yaw += clamp(diff, -2.4 * dt, 2.4 * dt);
+      c.yaw += clamp(diff, -(c.v < 7 ? 3.4 : 2.4) * dt, (c.v < 7 ? 3.4 : 2.4) * dt);
       let vt = c.vmax * (tg.hw ? 2.1 : 1); if (Math.abs(diff) > 0.45) vt = Math.min(vt, 6);
+      { const q1 = c.q[1]; if (q1) { const dd = Math.hypot(tg.x - c.x, tg.z - c.z), tn = Math.abs(wrapAng(Math.atan2(q1.x - tg.x, q1.z - tg.z) - Math.atan2(tg.x - c.x, tg.z - c.z)));
+        if (tn > 0.35 && dd < 26) vt = Math.min(vt, tn > 0.9 ? 4.8 : 6.5); } }
       const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
       let gap = 99;
       if (c.ghost > 0) c.ghost -= dt;
@@ -2081,6 +2084,20 @@ function updateTraffic(dt){
           if (c.block > 3) { c.ghost = 2.5; c.block = 0; }
         } else c.block = Math.max(0, c.block - dt);
       }
+      { const ci = traffic.indexOf(c), sp = Math.max(c.v, 2.5); let yl = 0;
+        const pred = (ox, oz, oh, ov, pr) => { if (!pr) return; const hx = Math.sin(oh), hz = Math.cos(oh); if (Math.hypot(ox - c.x, oz - c.z) > 28) return; if (hx * fx + hz * fz > 0.8) return;
+          for (let k = 1; k <= 6; k++) { const t = k * 0.35; if (Math.hypot(c.x + fx * sp * t - (ox + hx * ov * t), c.z + fz * sp * t - (oz + hz * ov * t)) < 4.8) { yl = Math.max(yl, k <= 3 ? 2 : 1); return; } } };
+        if (c.ghost <= 0) { for (let oi = 0; oi < traffic.length; oi++) { const o = traffic[oi]; if (o !== c && o.ghost <= 0) pred(o.x, o.z, o.yaw, o.v, oi < ci); } if (Math.abs(P.v) > 1) pred(P.x, P.z, P.yaw, Math.max(P.v, 0), true); }
+        if (yl === 2) vt = Math.min(vt, Math.max(0, c.v - 7)); else if (yl === 1) vt = Math.min(vt, Math.max(2.5, c.v * 0.7)); }
+      { for (const n of UNODES) {
+          const dx = n.x - c.x, dz = n.z - c.z, d = Math.hypot(dx, dz); if (d > 26) { if (n.own === c) n.own = null; continue; }
+          const fw = dx * fx + dz * fz, free = !n.own || n.own === c || S.time - n.t > 5 || Math.hypot(n.own.x - n.x, n.own.z - n.z) > 20 || (Math.hypot(P.x - n.x, P.z - n.z) > 12 && false);
+          const pIn = Math.hypot(P.x - n.x, P.z - n.z) < 11 && Math.abs(P.v) > 0.5;
+          if (n.own === c) { n.t = S.time; if (fw < -6) n.own = null; continue; }
+          if (fw <= 0 || d > 24) continue;
+          if (free && !pIn) { n.own = c; n.t = S.time; }
+          else if (d > 8.5) vt = Math.min(vt, Math.sqrt(2 * 6 * (d - 8.5)));
+        } }
       const rg = redAhead(c, fx, fz);
       if (rg < 18) vt = Math.min(vt, Math.sqrt(rg * 7));
       c.v += clamp(vt - c.v, -16 * dt, 5 * dt);
