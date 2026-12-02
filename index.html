@@ -787,6 +787,7 @@ scene.add(sun); scene.add(sun.target);
 
 function resize(){
   const w = gameEl.clientWidth || 360, h = gameEl.clientHeight || 640;
+  if (window.__gfxFixed) pixelRatio = gfxFixedRatio();
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -3425,6 +3426,7 @@ function menuSet(){
   const on = $("sndToggle").checked;
   return sheet("Sozlamalar", "<div class='mlist'><span class='lbl'>Ism</span><input class='share' id='nickIn' maxlength='14' placeholder='Taxallus' value='" + esc(SAVE.name || "") + "' autocomplete='off'></div>" +
     "<div class='trow'><span>Ovoz</span><button class='gbtn' type='button' data-m='snd'>" + (on ? "Yoqilgan" : "O'chirilgan") + "</button></div>" +
+    gfxRow() +
     (FS_OK ? "<div class='trow'><span>To'liq ekran</span><button class='gbtn' type='button' data-m='fs'>Yoqish</button></div>" : "") +
     "<div class='mlist'><span class='lbl'>Statistika</span><div class='mrow2'><span>Smenalar</span><b>" + SAVE.shifts + "</b></div><div class='mrow2'><span>Yo'lovchilar</span><b>" + SAVE.rides + "</b></div><div class='mrow2'><span>Eng yaxshi smena</span><b>" + fmt(SAVE.best) + "</b></div><div class='mrow2'><span>Tangalar</span><b>" + SAVE.coins + "</b></div><div class='mrow2'><span>Yetkazilgan tortlar</span><b>" + SAVE.cakes + "</b></div><div class='mrow2'><span>Politsiyadan qochish</span><b>" + SAVE.escapes + "</b></div></div>" +
     "<p class='hint'>Eng yaxshi tajriba uchun telefonni yotiq (gorizontal) tuting.</p>");
@@ -3433,7 +3435,7 @@ function renderMenu(view){
   MENU.view = view || "main"; CH.mode = "free";
   const ov = $("startOv"); if (!ov) return;
   ov.innerHTML = MENU.view === "chal" ? menuChal() : MENU.view === "race" ? menuRace() : MENU.view === "board" ? menuBoard() : MENU.view === "orace" ? menuORace() : MENU.view === "tasks" ? menuTasks() : MENU.view === "ach" ? menuAch() : MENU.view === "set" ? menuSet() : menuMain();
-  ov.scrollTop = 0; renderBoard(); if (MENU.view === "tasks") renderTasks();
+  ov.scrollTop = 0; renderBoard(); if (MENU.view === "tasks") renderTasks(); if (MENU.view === "orace" && RACE.st === "off") raceBoards();
 }
 function renderStart(){ renderMenu(MENU.view); }
 const anyOv = () => ["startOv", "garageOv", "endOv"].some((id) => { const e = $(id); return e && !e.hidden; });
@@ -3503,8 +3505,8 @@ function loop(now){
   if (window.__hold || (window.__isPortrait && window.__isPortrait())) { requestAnimationFrame(loop); return; } raceTick(dt); update(dt); updateRemotes(dt); render(dt); hud(); hudX(dt);
   fpsEma = lerp(fpsEma, 1 / Math.max(raw, 0.001), 0.05);
   if (fpsEma < 38) { lowT += raw; window.__hiT = 0; } else if (fpsEma > 57) { window.__hiT = (window.__hiT || 0) + raw; lowT = 0; } else { lowT = 0; window.__hiT = 0; }
-  if (lowT > 2.5) { lowT = 0; fpsEma = 60; if (pixelRatio > 1.5) { pixelRatio = Math.max(1.5, pixelRatio - 0.25); resize(); } else if (quality > 0) { quality--; sun.castShadow = false; } }
-  if ((window.__hiT || 0) > 6 && pixelRatio < PR_MAX - 0.01 && quality > 0) { window.__hiT = 0; pixelRatio = Math.min(PR_MAX, pixelRatio + 0.25); resize(); }
+  if (lowT > 2.5 && !window.__gfxFixed) { lowT = 0; fpsEma = 60; if (pixelRatio > 1.5) { pixelRatio = Math.max(1.5, pixelRatio - 0.25); resize(); } else if (quality > 0) { quality--; sun.castShadow = false; } }
+  if ((window.__hiT || 0) > 6 && !window.__gfxFixed && pixelRatio < PR_MAX - 0.01 && quality > 0) { window.__hiT = 0; pixelRatio = Math.min(PR_MAX, pixelRatio + 0.25); resize(); }
   requestAnimationFrame(loop);
 }
 
@@ -3624,7 +3626,7 @@ document.addEventListener("click", (e) => {
 
 
 /* ===== v28: online race ===== */
-const RACE = { st: "off", code: "", host: false, me: "r" + Math.random().toString(36).slice(2, 10), ps: new Map(), cps: [], start: null, order: [], my: 0, t0: 0, cnt: 0, hb: 0, pt: 0, ring: null, finT: 0, firstFin: 0, shown: false };
+const RACE = { st: "off", code: "", host: false, me: "r" + Math.random().toString(36).slice(2, 10), ps: new Map(), cps: [], start: null, order: [], my: 0, t0: 0, cnt: 0, hb: 0, pt: 0, ring: null, finT: 0, firstFin: 0, shown: false, round: 0, type: "oddiy", prevCar: null, bump: 0 };
 const RPRIZE = [50000, 25000, 10000];
 const rClean = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, n);
 const rApi = () => (MP.room && MP.room.raceSend && MP.room.raceOn) ? MP.room : null;
@@ -3649,26 +3651,31 @@ function raceRoute(code){
 function menuORace(){
   const a = rApi();
   if (!a) return sheet("Onlayn poyga", "<p class='hint'>Onlayn poyga veb versiyada (taksiuz.vercel.app) va internet bilan ishlaydi. Google'siz ham qatnashsa bo'ladi.</p>");
-  if (RACE.st === "off") return sheet("Onlayn poyga", "<p class='hint'>Do'stlaringiz bilan bir vaqtda boshlanadigan jonli poyga. Xona oching, kodni yuboring. Birinchi marraga yetgan yutadi: 1-o'rin +50 000, 2-o'rin +25 000, 3-o'rin +10 000 so'm.</p><button class='btn' type='button' data-or='create'>Xona ochish</button><div class='row2' style='margin-top:10px'><input class='share' id='orCode' maxlength='4' placeholder='Xona kodi' autocomplete='off' autocapitalize='characters'><button class='gbtn' type='button' data-or='join'>Qo'shilish</button></div>");
+  if (RACE.st === "off") return sheet("Onlayn poyga", "<p class='hint'>Do'stlaringiz bilan bir vaqtda boshlanadigan jonli poyga. Xona oching, kodni yuboring. Birinchi marraga yetgan yutadi: 1-o'rin +50 000, 2-o'rin +25 000, 3-o'rin +10 000 so'm.</p><button class='btn' type='button' data-or='create'>Xona ochish</button><div class='row2' style='margin-top:10px'><input class='share' id='orCode' maxlength='4' placeholder='Xona kodi' autocomplete='off' autocapitalize='characters'><button class='gbtn' type='button' data-or='join'>Qo'shilish</button></div><div class='mlist'><span class='lbl'>Hafta chempionlari</span><div id='rbW' class='hint'>Yuklanmoqda...</div></div><div class='mlist'><span class='lbl'>Oy chempionlari</span><div id='rbM' class='hint'>Yuklanmoqda...</div></div>");
   const rows = Array.from(RACE.ps.values()).map((p) => "<div class='mrow2'><span>" + esc(p.n) + (p.id === RACE.me ? " (siz)" : "") + (p.host ? " · xona egasi" : "") + "</span></div>").join("");
-  return sheet("Onlayn poyga", "<span class='lbl'>Xona kodi</span><div class='orc'>" + esc(RACE.code) + "</div><div class='mlist'><span class='lbl'>O'yinchilar (" + RACE.ps.size + ")</span>" + rows + "</div>" + (RACE.host ? "<button class='btn' type='button' data-or='go'>Poygani boshlash</button>" : "<p class='hint'>Xona egasi boshlashini kuting...</p>") + "<button class='btn alt' type='button' data-or='leave' style='margin-top:8px'>Chiqish</button>");
+  return sheet("Onlayn poyga", "<span class='lbl'>Xona kodi</span><div class='orc'>" + esc(RACE.code) + "</div><div class='mlist'><span class='lbl'>O'yinchilar (" + RACE.ps.size + ")</span>" + rows + "</div>" + (RACE.host ? "<div class='mlist'><span class='lbl'>Poyga turi</span><div class='ach'>" + RTYPE_L.map((t) => "<button type='button' class='ac" + (RACE.type === t[0] ? " on" : "") + "' data-or='ty:" + t[0] + "'>" + t[1] + "</button>").join("") + "</div></div><button class='btn' type='button' data-or='go'>Poygani boshlash</button>" : "<p class='hint'>Poyga turi: <b>" + (RTYPE_L.find((t) => t[0] === RACE.type) || RTYPE_L[0])[1] + "</b>. Xona egasi boshlashini kuting...</p>") + "<button class='btn alt' type='button' data-or='leave' style='margin-top:8px'>Chiqish</button>");
 }
 function raceRefresh(){ const ov = $("startOv"); if (MENU.view === "orace" && ov && !ov.hidden) renderMenu("orace"); }
 function raceHello(){ RACE.ps.set(RACE.me, { id: RACE.me, n: rName(), host: RACE.host, t: performance.now() }); rSend({ k: "hi", h: RACE.host ? 1 : 0 }); }
 function raceReset(){
   RACE.st = "off"; RACE.code = ""; RACE.host = false; RACE.ps.clear(); RACE.cps = []; RACE.order = []; RACE.my = 0; RACE.shown = false;
   if (RACE.ring) RACE.ring.visible = false; document.body.classList.remove("race-on");
+  if (RACE.prevCar) { try { buildPlayerCar(RACE.prevCar); } catch (e) { /* ignore */ } RACE.prevCar = null; } RACE.round = 0; RACE.type = "oddiy";
   ["raceHud", "raceCnt", "raceRes"].forEach((id) => { const e = $(id); if (e) e.style.display = "none"; });
   if (typeof WP !== "undefined") WP = null;
 }
-function raceBegin(order){
-  const rt = raceRoute(RACE.code); if (!rt) { toast("Yo'l topilmadi, qayta urinib ko'ring", "bad"); return; }
+function raceBegin(order, ty, rd){
+  RACE.type = ty || "oddiy"; RACE.round = rd | 0;
+  const rt = raceRoute(RACE.code + ":" + RACE.round); if (!rt) { toast("Yo'l topilmadi, qayta urinib ko'ring", "bad"); return; }
   RACE.cps = rt.cps; RACE.start = rt.start; RACE.order = order.slice(0, 12); RACE.my = 0; RACE.shown = false; RACE.finT = 0; RACE.firstFin = 0;
   RACE.ps.forEach((p) => { p.cp = 0; p.d = 9999; p.fin = 0; });
   RACE.order.forEach((id) => { if (!RACE.ps.has(id)) RACE.ps.set(id, { id, n: "Haydovchi", cp: 0, d: 9999, fin: 0 }); });
   RACE.st = "count"; RACE.cnt = 4.2; document.body.classList.add("race-on");
   $("startOv").hidden = true; $("endOv").hidden = true; $("garageOv").hidden = true;
   startShift(); respawnTraffic(8); S.left = SHIFT;
+  if (RACE.type === "tun") { WX.kind = "clear"; WX.nightBase = 0.92; WX.start = 1; }
+  else if (RACE.type === "yomgir") { WX.kind = "rain"; WX.start = 1; WX.nightBase = 0; }
+  else if (RACE.type === "teng") { RACE.prevCar = mpCarId(); buildPlayerCar("spark"); }
   const k = Math.max(0, RACE.order.indexOf(RACE.me)), st = rt.start, col = k % 2, row = (k / 2) | 0;
   P.x = st.x + (-st.tz) * (2 + col * 3.6) - st.tx * row * 7.5; P.z = st.z + st.tx * (2 + col * 3.6) - st.tz * row * 7.5; P.yaw = Math.atan2(st.tx, st.tz); camYaw = P.yaw;
   if (!RACE.ring) {
@@ -3691,8 +3698,14 @@ function raceShowResult(){
   rk.forEach((p, i) => { const r = document.createElement("div"); r.className = "rr" + (p.id === RACE.me ? " me" : ""); const a = document.createElement("span"), b = document.createElement("b");
     a.textContent = (i + 1) + ". " + p.n; b.textContent = p.fin ? p.fin.toFixed(1) + " s" : "yetib kelmadi"; r.appendChild(a); r.appendChild(b); box.appendChild(r); });
   if (prize) { const p = document.createElement("div"); p.className = "rr"; p.textContent = "Mukofot: +" + fmt(prize) + " so'm"; box.appendChild(p); Snd.coin(); }
+  if (RACE.order.length >= 2 && me >= 0 && RACE.ps.get(RACE.me).fin) {
+    const pts = [10, 6, 3][me] || 1; if (window.__raceReport) { try { window.__raceReport(racePeriods(), pts, me === 0 ? 1 : 0); } catch (e) { /* ignore */ } }
+    const p2 = document.createElement("div"); p2.className = "rr"; p2.textContent = "Chempionat balli: +" + pts; box.appendChild(p2);
+  }
   const bt = document.createElement("button"); bt.type = "button"; bt.textContent = "Bosh menyuga";
   bt.onclick = () => { el.style.display = "none"; raceReset(); try { flushRefuel(); } catch (e) {} S.mode = "ended"; killRide(); P.v = 0; CH.mode = "free"; MENU.view = "main"; renderStart(); $("startOv").hidden = false; };
+  if (RACE.host) { const rb = document.createElement("button"); rb.type = "button"; rb.textContent = "Revansh (yangi yo'l)"; rb.onclick = () => { rSend({ k: "rem" }); raceRematch(); }; box.appendChild(rb); }
+  else { const hn = document.createElement("div"); hn.className = "rr"; hn.textContent = "Revansh uchun xona egasini kuting"; box.appendChild(hn); }
   box.appendChild(bt); el.appendChild(box); el.style.display = "flex";
 }
 function raceTick(dt){
@@ -3720,6 +3733,13 @@ function raceTick(dt){
     me.cp = RACE.my; me.d = d;
     RACE.pt -= dt; if (RACE.pt <= 0 && RACE.st === "run") { RACE.pt = 0.3; rSend({ k: "p", cp: RACE.my, d: Math.round(d) }); }
   }
+  if (RACE.st === "run") {
+    RACE.bump -= dt;
+    for (const c of MP.cars.values()) {
+      const dx = P.x - c.x, dz = P.z - c.z, d = Math.hypot(dx, dz);
+      if (d < 3.9 && d > 0.01) { const o = (3.9 - d) * 0.55; P.x += dx / d * o; P.z += dz / d * o; P.v *= 0.985; if (RACE.bump <= 0 && Math.abs(P.v) > 4) { RACE.bump = 0.6; Snd.thump(0.25); S.shake = 0.15; } }
+    }
+  }
   const rk = raceRank(), pos = rk.findIndex((p) => p.id === RACE.me) + 1;
   hud.style.display = "flex"; hud.innerHTML = "<span>O'rin <b>" + pos + "/" + rk.length + "</b></span><span>KP <b>" + Math.min(RACE.my + (RACE.st === "run" ? 1 : 0), RACE.cps.length) + "/" + RACE.cps.length + "</b></span><span><b>" + (me && me.fin ? me.fin : el).toFixed(1) + " s</b></span>";
   const done = rk.filter((p) => p.fin).length;
@@ -3736,7 +3756,9 @@ function raceTick(dt){
       if (!d || typeof d !== "object" || d.c !== RACE.code || !RACE.code || typeof d.id !== "string" || d.id === RACE.me) return;
       const id = rClean(d.id, 16), n = rClean(d.n, 14) || "Haydovchi";
       if (d.k === "hi") { if (RACE.st === "lobby") { const o = RACE.ps.get(id), nw = !o || o.n !== n || o.host !== !!d.h; RACE.ps.set(id, { id, n, host: !!d.h, t: performance.now() }); if (nw) raceRefresh(); } }
-      else if (d.k === "go") { if (RACE.st === "lobby" && S.mode !== "playing" && Array.isArray(d.ord) && d.ord.includes(RACE.me)) raceBegin(d.ord.map((x) => rClean(x, 16))); }
+      else if (d.k === "go") { if (RACE.st === "lobby" && S.mode !== "playing" && Array.isArray(d.ord) && d.ord.includes(RACE.me)) raceBegin(d.ord.map((x) => rClean(x, 16)), RTYPES_OK.includes(d.ty) ? d.ty : "oddiy", d.rd | 0); }
+      else if (d.k === "ty") { if (RACE.st === "lobby" && RTYPES_OK.includes(d.ty)) { RACE.type = d.ty; raceRefresh(); } }
+      else if (d.k === "rem") { if (RACE.st === "done" || RACE.st === "run") raceRematch(); }
       else if (d.k === "p") { const p = RACE.ps.get(id); if (p && RACE.st !== "lobby") { p.cp = Math.max(0, Math.min(30, d.cp | 0)); p.d = Math.max(0, Math.min(99999, +d.d || 0)); } }
       else if (d.k === "fin") { const p = RACE.ps.get(id); if (p && RACE.st !== "lobby") { p.fin = Math.max(1, Math.min(9999, +d.t || 0)); p.cp = 99; } }
     });
@@ -3748,9 +3770,70 @@ function raceTick(dt){
     if (a === "create") { const al = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let c = ""; for (let i = 0; i < 4; i++) c += al[(Math.random() * al.length) | 0]; RACE.code = c; RACE.host = true; RACE.st = "lobby"; RACE.ps.clear(); RACE.hb = 2; raceHello(); renderMenu("orace"); }
     else if (a === "join") { const c = rClean(($("orCode") || {}).value, 4).toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c.length < 4) { toast("4 belgili kodni kiriting", "bad"); return; } RACE.code = c; RACE.host = false; RACE.st = "lobby"; RACE.ps.clear(); RACE.hb = 2; raceHello(); renderMenu("orace"); }
     else if (a === "leave") { raceReset(); renderMenu("orace"); }
-    else if (a === "go") { if (!RACE.host || RACE.st !== "lobby") return; const ord = Array.from(RACE.ps.keys()); rSend({ k: "go", ord }); raceBegin(ord); }
+    else if (a.indexOf("ty:") === 0) { if (!RACE.host || RACE.st !== "lobby") return; const ty = a.slice(3); if (!RTYPES_OK.includes(ty)) return; RACE.type = ty; rSend({ k: "ty", ty }); renderMenu("orace"); }
+    else if (a === "go") { if (!RACE.host || RACE.st !== "lobby") return; const ord = Array.from(RACE.ps.keys()); rSend({ k: "go", ord, ty: RACE.type, rd: RACE.round }); raceBegin(ord, RACE.type, RACE.round); }
   });
 })();
+
+
+/* ===== v29: rematch, race ranking, graphics ===== */
+const RTYPES_OK = ["oddiy", "tun", "yomgir", "teng"], RTYPE_L = [["oddiy", "Oddiy"], ["tun", "Tungi"], ["yomgir", "Yomg'irli"], ["teng", "Teng mashina"]];
+function racePeriods(){
+  const d = new Date(), t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)), wk = Math.ceil(((t - y0) / 864e5 + 1) / 7);
+  return { w: "w" + String(t.getUTCFullYear()).slice(2) + String(wk).padStart(2, "0"), m: "m" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") };
+}
+function raceBoards(){
+  const per = racePeriods();
+  [["rbW", per.w], ["rbM", per.m]].forEach(([id, p]) => {
+    const el = $(id); if (!el) return;
+    if (!window.__raceFetch) { el.textContent = "Chempionlar jadvali veb versiyada ishlaydi."; return; }
+    window.__raceFetch(p).then((rows) => {
+      const e2 = $(id); if (!e2) return; e2.textContent = "";
+      if (!rows.length) { e2.className = "hint"; e2.textContent = "Hali natija yo'q. Birinchi bo'ling!"; return; }
+      e2.className = "mlist2";
+      rows.forEach((r, i) => {
+        const d = document.createElement("div"); d.className = "mrow2" + (window.__AUTH && r.uid === window.__AUTH.id ? " me" : "");
+        const a = document.createElement("span"), b = document.createElement("b");
+        a.textContent = (i + 1) + ". " + String(r.name || "Haydovchi").slice(0, 14) + " · " + (r.wins | 0) + " g'alaba"; b.textContent = (r.pts | 0) + " ball"; d.appendChild(a); d.appendChild(b); e2.appendChild(d);
+      });
+    }).catch(() => { const e2 = $(id); if (e2) { e2.className = "hint"; e2.textContent = "Jadvalni o'qib bo'lmadi."; } });
+  });
+}
+function raceRematch(){
+  const el = $("raceRes"); if (el) el.style.display = "none";
+  ["raceHud", "raceCnt"].forEach((id) => { const e = $(id); if (e) e.style.display = "none"; });
+  document.body.classList.remove("race-on"); if (RACE.ring) RACE.ring.visible = false; WP = null;
+  if (RACE.prevCar) { try { buildPlayerCar(RACE.prevCar); } catch (e) { /* ignore */ } RACE.prevCar = null; }
+  try { flushRefuel(); } catch (e) { /* ignore */ }
+  S.mode = "ended"; killRide(); bPick.g.visible = false; bDest.g.visible = false; P.v = 0; CH.mode = "free";
+  RACE.st = "lobby"; RACE.round++; RACE.shown = false; RACE.hb = 1;
+  RACE.ps.forEach((p) => { p.t = performance.now(); p.fin = 0; p.cp = 0; p.d = 9999; });
+  MENU.view = "orace"; renderMenu("orace"); $("startOv").hidden = false; raceHello();
+}
+function gfxFixedRatio(){
+  const m = SAVE.gfx || "auto", w = Math.max(gameEl.clientWidth || 844, 320), h = Math.max(gameEl.clientHeight || 390, 200), L = Math.max(w, h);
+  let r = (m === "uhd" ? 3840 : 1920) / L;
+  r = Math.min(r, Math.sqrt(3840 * 2160 * 1.05 / (w * h)), Math.min(8192, renderer.capabilities.maxTextureSize || 4096) / L);
+  return Math.max(1, r);
+}
+function applyGfx(){
+  const m = SAVE.gfx || "auto"; window.__gfxFixed = m !== "auto";
+  if (window.__gfxFixed) pixelRatio = gfxFixedRatio(); else pixelRatio = Math.min(PR_MAX, Math.max(2, 1920 / Math.max(gameEl.clientWidth || 844, 360)));
+  const ss = m === "uhd" ? 4096 : (coarse ? 1536 : 2048);
+  if (sun.shadow.mapSize.x !== ss) { sun.shadow.mapSize.set(ss, ss); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  if (window.__gfxFixed) { sun.castShadow = true; quality = 2; }
+  resize();
+}
+function gfxRow(){
+  const cur = SAVE.gfx || "auto";
+  return "<div class='trow'><span>Grafika</span><span style='display:flex;gap:6px'>" + [["auto", "Avto"], ["fhd", "FHD"], ["uhd", "4K"]].map((g) => "<button class='gbtn' type='button' style='opacity:" + (cur === g[0] ? 1 : 0.45) + "' data-gfx='" + g[0] + "'>" + g[1] + "</button>").join("") + "</span></div><p class='hint'>Avto: telefonga moslab o'zi sozlaydi. FHD: 1920 piksel. 4K: 3840 piksel, kuchli qurilma kerak, sekin ishlasa Avto'ga qayting.</p>";
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest ? e.target.closest("[data-gfx]") : null; if (!t) return;
+  SAVE.gfx = ["auto", "fhd", "uhd"].includes(t.dataset.gfx) ? t.dataset.gfx : "auto"; persist(); applyGfx(); renderMenu("set");
+});
+try { applyGfx(); } catch (e) { console.error("applyGfx", e.message); }
 
 window.__taxi = { S, P, IN, start: startShift, newRide, camera, scene, GLBC, WX, update, setCar: buildPlayerCar, SAVE, SIGNALS, RADARS, exitNpcs, lightState, pickCar, paintMat, CH, startChallenge, submitScore, getRows: () => ROWS, chSpec, chPrepare, utcKey, getRide: () => ride, S, WX, POL, EV, COINS, RTYPES, tune, claimDaily, dailyInfo, checkAch, ACH, startChase: () => { POL.pending = true; }, resetExtra, updateExtra, getPlayer: () => player, renderer, scene, traffic: () => traffic, ride: () => ride, setQuality: (q) => { quality = q; applyQuality(); } };
 requestAnimationFrame(loop);
@@ -3838,6 +3921,19 @@ window.__tasksFetch = function () { return window.__SB.from("mission_stats").sel
 window.__tasksPush = function (m, a, nm) {
   if (!window.__AUTH || !window.__SB) return;
   try { window.__SB.from("mission_stats").upsert({ uid: window.__AUTH.id, name: String(nm || window.__AUTH.name || "Haydovchi").slice(0, 14) || "Haydovchi", missions: Math.max(0, Math.min(100000, m | 0)), ach: Math.max(0, Math.min(50, a | 0)), updated_at: new Date().toISOString() }, { onConflict: "uid" }).then(function () {}, function () {}); } catch (e) {}
+};
+</script><script>
+window.__raceFetch = function (per) { return window.__SB.from("race_week").select("uid,name,pts,wins").eq("period", per).order("pts", { ascending: false }).limit(10).then(function (r) { if (r.error) throw r.error; return r.data || []; }); };
+window.__raceReport = function (per, pts, win) {
+  if (!window.__AUTH || !window.__SB) return;
+  [per.w, per.m].forEach(function (p) {
+    try {
+      window.__SB.from("race_week").select("pts,wins,races").eq("uid", window.__AUTH.id).eq("period", p).limit(1).then(function (r) {
+        var o = (r.data && r.data[0]) || { pts: 0, wins: 0, races: 0 };
+        return window.__SB.from("race_week").upsert({ uid: window.__AUTH.id, period: p, name: String(window.__AUTH.name || "Haydovchi").slice(0, 14), pts: Math.min(100000, (o.pts | 0) + (pts | 0)), wins: (o.wins | 0) + (win | 0), races: (o.races | 0) + 1, updated_at: new Date().toISOString() }, { onConflict: "uid,period" });
+      }).then(function () {}, function () {});
+    } catch (e) {}
+  });
 };
 </script><script>
 (function(){
