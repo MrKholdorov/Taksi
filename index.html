@@ -724,11 +724,11 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: true }); }
 catch (e) { $("fatal").hidden = false; return; }
 const coarse = !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches);
-let pixelRatio = Math.min(window.devicePixelRatio || 1, coarse ? 2.25 : 2); const PR_MAX = pixelRatio;
+const PR_MAX = Math.min(window.devicePixelRatio || 1, coarse ? 3 : 2.5); let pixelRatio = Math.min(PR_MAX, Math.max(2, 1920 / Math.max(window.innerWidth || 844, 360)));
 renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
 const HORIZON = 0xf0a578;
 const scene = new THREE.Scene();
@@ -1848,33 +1848,51 @@ const Snd = (() => {
       const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), o3 = ctx.createOscillator(); o1.type = "sawtooth"; o2.type = "square"; o3.type = "sawtooth";
       const sh = ctx.createWaveShaper(), cur = new Float32Array(256); for (let i = 0; i < 256; i++) cur[i] = Math.tanh((i / 128 - 1) * 2.4); sh.curve = cur;
       const lp = filt("lowpass", 600, 1.2), eg = ctx.createGain(); eg.gain.value = 0;
-      [[o1, 0.5], [o2, 0.28], [o3, 0.18]].forEach(([o, v]) => { const g = ctx.createGain(); g.gain.value = v; o.connect(g); g.connect(sh); o.start(); });
+      const og = []; [[o1, 0.5], [o2, 0.28], [o3, 0.18]].forEach(([o, v]) => { const g = ctx.createGain(); g.gain.value = v; og.push(g); o.connect(g); g.connect(sh); o.start(); });
+      const tw = ctx.createOscillator(); tw.type = "sine"; tw.frequency.value = 2000; const twg = ctx.createGain(); twg.gain.value = 0; tw.connect(twg); twg.connect(master); tw.start();
       sh.connect(lp); lp.connect(eg); eg.connect(master);
       const bp = filt("bandpass", 500, 0.7), ig = ctx.createGain(); ig.gain.value = 0; const n1 = noiseLoop(); n1.connect(bp); bp.connect(ig); ig.connect(master);
       const lp2 = filt("lowpass", 700), tg = ctx.createGain(); tg.gain.value = 0; const n2 = noiseLoop(); n2.connect(lp2); lp2.connect(tg); tg.connect(master);
       const hp3 = filt("highpass", 1400), wg = ctx.createGain(); wg.gain.value = 0; const n3 = noiseLoop(); n3.connect(hp3); hp3.connect(wg); wg.connect(master);
       const bp4 = filt("bandpass", 2600, 9), sg = ctx.createGain(); sg.gain.value = 0; const n4 = noiseLoop(); n4.connect(bp4); bp4.connect(sg); sg.connect(master);
       const bp5 = filt("bandpass", 650, 1.6), rg = ctx.createGain(); rg.gain.value = 0; const n5 = noiseLoop(); n5.connect(bp5); bp5.connect(rg); rg.connect(master);
-      E = { o1, o2, o3, lp, eg, bp, ig, lp2, tg, wg, sg, rg, gear: 1, shift: 0 };
+      E = { o1, o2, o3, og, tw, twg, lp, eg, bp, ig, lp2, tg, wg, sg, rg, gear: 1, shift: 0, car: "" };
     } catch (e) { ctx = null; E = null; }
   }
   const resume = () => { if (ctx && ctx.state === "suspended") ctx.resume(); };
+  /* per-car engine voices: fire = rpm divisor (4 cyl: 30, 3 cyl: 40), mix = oscillator gains, r2/r3 = harmonic ratios */
+  const PROF = {
+    Spark:   { fire: 30, idle: 1050, span: 5500, mix: [0.38, 0.2, 0.34], r2: 0.5, r3: 2.02, t1: "sawtooth", t2: "square", lpB: 560, lpR: 0.36, lpT: 480, gain: 0.85, intake: 1.2, turbo: 0, horn: [500, 625] },
+    Nexia:   { fire: 30, idle: 880, span: 4800, mix: [0.5, 0.28, 0.18], r2: 0.5, r3: 2.01, t1: "sawtooth", t2: "square", lpB: 420, lpR: 0.3, lpT: 520, gain: 1, intake: 1, turbo: 0, horn: [415, 520] },
+    Cobalt:  { fire: 30, idle: 820, span: 4600, mix: [0.58, 0.3, 0.12], r2: 0.5, r3: 2.0, t1: "sawtooth", t2: "triangle", lpB: 360, lpR: 0.28, lpT: 480, gain: 1.08, intake: 0.9, turbo: 0, horn: [370, 465] },
+    Malibu:  { fire: 30, idle: 740, span: 4700, mix: [0.62, 0.22, 0.08], r2: 0.5, r3: 1.5, t1: "sawtooth", t2: "sine", lpB: 320, lpR: 0.24, lpT: 420, gain: 1.12, intake: 0.8, turbo: 0.55, horn: [330, 415] },
+    Tracker: { fire: 40, idle: 840, span: 4500, mix: [0.46, 0.42, 0.1], r2: 0.5, r3: 2.0, t1: "sawtooth", t2: "square", lpB: 340, lpR: 0.26, lpT: 540, gain: 1.08, intake: 1.3, turbo: 0.9, horn: [300, 380] },
+    Damas:   { fire: 40, idle: 1080, span: 4900, mix: [0.34, 0.36, 0.36], r2: 0.5, r3: 2.43, t1: "square", t2: "square", lpB: 700, lpR: 0.4, lpT: 380, gain: 0.95, intake: 2.4, turbo: 0, horn: [540, 680] }
+  };
+  const profOf = () => PROF[(typeof CAR !== "undefined" && CAR && CAR.name) || "Nexia"] || PROF.Nexia;
+  function applyCar(p, nm){
+    E.o1.type = p.t1; E.o2.type = p.t2; E.o3.type = "sawtooth";
+    E.og[0].gain.value = p.mix[0]; E.og[1].gain.value = p.mix[1]; E.og[2].gain.value = p.mix[2]; E.car = nm;
+  }
   function drive(sp, thr, on, brk, refuel, dt){
-    if (!ctx || !E) return; const t = ctx.currentTime;
+    if (!ctx || !E) return; const t = ctx.currentTime, p = profOf(), nm = (typeof CAR !== "undefined" && CAR && CAR.name) || "";
+    if (E.car !== nm) applyCar(p, nm);
     let g = E.gear;
     while (g < 5 && sp > MAXS[g - 1] * 0.97) g++;
     while (g > 1 && sp < MAXS[g - 2] * 0.62) g--;
     if (g !== E.gear) { E.gear = g; E.shift = 0.17; }
     E.shift = Math.max(0, E.shift - dt);
     const cut = E.shift > 0 ? 0.3 : 1;
-    let rpm = 900 + clamp(sp / MAXS[g - 1], 0, 1) * 4800;
+    let rpm = p.idle + clamp(sp / MAXS[g - 1], 0, 1) * p.span;
     if (sp < 6) rpm += thr * 2200 * (1 - sp / 6);
-    const f = rpm / 30;
-    E.o1.frequency.setTargetAtTime(f, t, 0.05); E.o2.frequency.setTargetAtTime(f * 0.5, t, 0.05); E.o3.frequency.setTargetAtTime(f * 2.01, t, 0.05);
-    E.lp.frequency.setTargetAtTime(420 + rpm * 0.3 + thr * 520, t, 0.08);
-    E.eg.gain.setTargetAtTime(on ? (0.055 + 0.1 * thr + rpm / 6000 * 0.05) * cut : 0, t, 0.05);
-    E.ig.gain.setTargetAtTime(on ? (0.015 + 0.07 * thr * (rpm / 6000)) * cut : 0, t, 0.08);
+    const f = rpm / p.fire;
+    E.o1.frequency.setTargetAtTime(f, t, 0.05); E.o2.frequency.setTargetAtTime(f * p.r2, t, 0.05); E.o3.frequency.setTargetAtTime(f * p.r3, t, 0.05);
+    E.lp.frequency.setTargetAtTime(p.lpB + rpm * p.lpR + thr * p.lpT, t, 0.08);
+    E.eg.gain.setTargetAtTime(on ? (0.055 + 0.1 * thr + rpm / 6000 * 0.05) * cut * p.gain : 0, t, 0.05);
+    E.ig.gain.setTargetAtTime(on ? (0.015 + 0.07 * thr * (rpm / 6000)) * cut * p.intake : 0, t, 0.08);
     E.bp.frequency.setTargetAtTime(350 + rpm * 0.25, t, 0.1);
+    E.twg.gain.setTargetAtTime(on && p.turbo ? p.turbo * 0.016 * (0.25 + thr) * clamp((rpm - 1600) / 2600, 0, 1) * cut : 0, t, 0.12);
+    E.tw.frequency.setTargetAtTime(1900 + rpm * 1.1, t, 0.12);
     E.tg.gain.setTargetAtTime(Math.min(0.1, sp * 0.0046), t, 0.1); E.lp2.frequency.setTargetAtTime(500 + sp * 22, t, 0.2);
     E.wg.gain.setTargetAtTime(Math.min(0.055, sp * sp * 0.00011), t, 0.15);
     E.sg.gain.setTargetAtTime(brk > 0.7 && sp > 11 ? 0.045 : 0, t, 0.05);
@@ -1892,7 +1910,7 @@ const Snd = (() => {
   }
   function hornOn(on){
     if (!ctx || !enabled) return; const t = ctx.currentTime;
-    if (on) { if (!hornN) hornN = hornVoice(410, 515, 0.15, t, 0); }
+    if (on) { if (!hornN) { const hp = profOf().horn; hornN = hornVoice(hp[0], hp[1], 0.15, t, 0); } }
     else if (hornN) { const h = hornN; hornN = null; h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0, t, 0.02); [h.a, h.b, h.lfo].forEach((o) => o.stop(t + 0.15)); }
   }
   function honkAt(dist, k){
@@ -3440,8 +3458,9 @@ function loop(now){
   const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, raw || 0.016);
   if (window.__hold || (window.__isPortrait && window.__isPortrait())) { requestAnimationFrame(loop); return; } update(dt); updateRemotes(dt); render(dt); hud(); hudX(dt);
   fpsEma = lerp(fpsEma, 1 / Math.max(raw, 0.001), 0.05);
-  if (fpsEma < 36) lowT += raw; else lowT = 0;
-  if (lowT > 4 && quality > 0) { quality--; applyQuality(); lowT = 0; fpsEma = 60; }
+  if (fpsEma < 38) { lowT += raw; window.__hiT = 0; } else if (fpsEma > 57) { window.__hiT = (window.__hiT || 0) + raw; lowT = 0; } else { lowT = 0; window.__hiT = 0; }
+  if (lowT > 2.5) { lowT = 0; fpsEma = 60; if (pixelRatio > 1.5) { pixelRatio = Math.max(1.5, pixelRatio - 0.25); resize(); } else if (quality > 0) { quality--; sun.castShadow = false; } }
+  if ((window.__hiT || 0) > 6 && pixelRatio < PR_MAX - 0.01 && quality > 0) { window.__hiT = 0; pixelRatio = Math.min(PR_MAX, pixelRatio + 0.25); resize(); }
   requestAnimationFrame(loop);
 }
 
