@@ -21,6 +21,19 @@
 #chatBox form{display:flex;gap:6px;padding:6px;border-top:1px solid rgba(255,255,255,.12)}
 #chatBox input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;padding:8px 10px;font-size:16px}
 #chatBox form button{border:0;border-radius:10px;background:#ffc82e;color:#241a00;font:800 13px Manrope,system-ui,sans-serif;padding:0 14px;cursor:pointer}
+</style><style>
+/* ===== v26 ===== */
+#wheelOv{position:fixed;inset:0;z-index:9600;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,8,14,.78);padding:10px;color:#f4f1e8;font-family:var(--f-body)}
+#wheelOv h3{margin:0 0 8px;font:800 20px var(--f-display)}
+.wh-box{position:relative;width:min(58vh,300px);aspect-ratio:1}
+.wh-ptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);z-index:3;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:22px solid #ff5252;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.wh{position:absolute;inset:0;border-radius:50%;border:5px solid #ffc82e;box-shadow:0 0 0 3px #1a2332,0 8px 30px rgba(0,0,0,.6);background:conic-gradient(#2e7d5b 0 45deg,#c9a227 45deg 90deg,#2b6cb0 90deg 135deg,#b83b5e 135deg 180deg,#c9a227 180deg 225deg,#7c4dbb 225deg 270deg,#2e7d5b 270deg 315deg,#ff8f00 315deg 360deg);transition:transform 4s cubic-bezier(.12,.7,.1,1)}
+.wh span{position:absolute;left:50%;top:50%;width:0;height:0;font:800 12px var(--f-body);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.wh span i{position:absolute;left:0;top:-98px;transform:translateX(-50%);font-style:normal;white-space:nowrap}
+.wh-hub{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);border-radius:50%;background:#1a2332;border:4px solid #ffc82e;z-index:2}
+#wheelRes{min-height:26px;margin:12px 0 6px;font:800 17px var(--f-display);color:#ffe27a}
+#wheelOv button{border:0;border-radius:12px;min-height:42px;padding:0 22px;font:800 14px var(--f-body);background:#ffc82e;color:#241a00;cursor:pointer}
+@media (max-height:470px){.wh-box{width:min(56vh,230px)}.wh span i{top:-74px;font-size:10px}#wheelOv h3{font-size:16px;margin-bottom:4px}}
 </style>
 <style>
 /* ===== v24 ===== */
@@ -2394,7 +2407,7 @@ function pickMissions(){
 let pendingMissions = pickMissions();
 function mprog(m){ const v = m.d.val(S); return m.d.money ? fmt(Math.min(v, m.d.n)) + "/" + fmt(m.d.n) : Math.min(v, m.d.n) + "/" + m.d.n; }
 function checkMissions(){
-  for (const m of S.missions) { if (m.done) continue; if (m.d.val(S) >= m.d.n) { m.done = true; S.missionBonus += m.d.rew; toast("Missiya bajarildi! +" + fmt(m.d.rew) + " so'm", "good"); Snd.coin(); } }
+  for (const m of S.missions) { if (m.done) continue; if (m.d.val(S) >= m.d.n) { m.done = true; SAVE.misDone = (SAVE.misDone || 0) + 1; persist(); pushTasks(); S.missionBonus += m.d.rew; toast("Missiya bajarildi! +" + fmt(m.d.rew) + " so'm", "good"); Snd.coin(); } }
 }
 function renderStartLegacy(){
   const lv = xpInfo(SAVE.xp);
@@ -3356,11 +3369,12 @@ function menuMain(){
   h += mbtn("race", IC.race, "Do'st poygasi", "Kod bilan bellashing");
   h += mbtn("garage", IC.car, "Garaj", "Mashina va tuning");
   h += mbtn("board", IC.board, "Reyting", "Bugungi top-10");
+  h += mbtn("tasks", IC.ach, "Vazifalar", "Missiya reytingi");
   h += mbtn("ach", IC.ach, "Yutuqlar", doneN + " / " + ACH.length);
   h += mbtn("set", IC.set, "Sozlamalar", "Ism, ovoz, statistika");
   h += "</nav></div><aside class='mn-r'>" + iconBtns() + "<div class='pf'><div class='prof'><div><span class='lbl'>Hamyon</span><b>" + fmt(SAVE.bank) + " so'm</b></div><div><span class='lbl'>Daraja " + lv.l + "</span><b class='t'>" + lvTitle(lv.l) + "</b></div></div><div class='xp'><i style='width:" + Math.round(lv.p * 100) + "%'></i></div>";
   h += "<div class='daily'>" + (d.can ? "<span>Kunlik sovg'a · " + d.streak + "-kun</span><button class='gbtn pulse' type='button' data-daily='1'>+" + fmt(d.amount) + "</button>" : "<span>Kunlik sovg'a olindi · " + d.streak + " kun</span><b>ertaga yana</b>") + "</div>";
-  h += "<div class='mlist'><span class='lbl'>Bugungi missiyalar</span>" + pendingMissions.map((m) => "<div class='mrow2'><span>" + m.t + "</span><b>+" + fmt(m.rew) + "</b></div>").join("") + "</div></div></aside></div>";
+  h += "<div class='mlist'><span class='lbl'>Bugungi missiyalar</span>" + pendingMissions.map((m) => "<div class='mrow2'><span>" + m.t + "</span><b>+" + fmt(m.rew) + "</b></div>").join("") + "</div>" + wheelCard() + "</div></aside></div>";
   return h;
 }
 function menuChal(){
@@ -3388,8 +3402,8 @@ function menuSet(){
 function renderMenu(view){
   MENU.view = view || "main"; CH.mode = "free";
   const ov = $("startOv"); if (!ov) return;
-  ov.innerHTML = MENU.view === "chal" ? menuChal() : MENU.view === "race" ? menuRace() : MENU.view === "board" ? menuBoard() : MENU.view === "ach" ? menuAch() : MENU.view === "set" ? menuSet() : menuMain();
-  ov.scrollTop = 0; renderBoard();
+  ov.innerHTML = MENU.view === "chal" ? menuChal() : MENU.view === "race" ? menuRace() : MENU.view === "board" ? menuBoard() : MENU.view === "tasks" ? menuTasks() : MENU.view === "ach" ? menuAch() : MENU.view === "set" ? menuSet() : menuMain();
+  ov.scrollTop = 0; renderBoard(); if (MENU.view === "tasks") renderTasks();
 }
 function renderStart(){ renderMenu(MENU.view); }
 const anyOv = () => ["startOv", "garageOv", "endOv"].some((id) => { const e = $(id); return e && !e.hidden; });
@@ -3482,6 +3496,60 @@ buildPlayerCar(SAVE.car); renderStart(); resetPlayer(); respawnTraffic(14); resi
   });
 })();
 
+
+/* ===== v26: missions leaderboard + lucky wheel ===== */
+function menuTasks(){
+  const mine = SAVE.misDone || 0, ach = ACH.filter((a) => SAVE.ach[a.id]).length;
+  return sheet("Vazifalar reytingi", "<div class='mlist'><span class='lbl'>Sizning natijangiz</span><div class='mrow2'><span>Bajarilgan missiyalar</span><b>" + mine + "</b></div><div class='mrow2'><span>Yutuqlar</span><b>" + ach + " / " + ACH.length + "</b></div></div><div class='mlist'><span class='lbl'>Top-10 · eng ko'p vazifa bajarganlar</span><div id='tasksList' class='hint'></div></div>");
+}
+let _pt = 0;
+function pushTasks(force){
+  if (!window.__tasksPush) return; const n = Date.now(); if (!force && n - _pt < 15000) return; _pt = n;
+  try { window.__tasksPush(SAVE.misDone || 0, ACH.filter((a) => SAVE.ach[a.id]).length, SAVE.name || ""); } catch (e) { /* ignore */ }
+}
+function renderTasks(){
+  const el = $("tasksList"); if (!el) return;
+  if (!window.__tasksFetch) { el.textContent = "Umumiy vazifalar reytingi veb versiyada ishlaydi."; return; }
+  el.textContent = "Yuklanmoqda..."; pushTasks(true);
+  setTimeout(() => {
+    window.__tasksFetch().then((rows) => {
+      const e2 = $("tasksList"); if (!e2) return; e2.textContent = "";
+      if (!rows.length) { e2.className = "hint"; e2.textContent = "Hali natija yo'q. Missiya bajaring va birinchi bo'ling!"; return; }
+      e2.className = "mlist2";
+      rows.forEach((r, i) => {
+        const d = document.createElement("div"); d.className = "mrow2" + (window.__AUTH && r.uid === window.__AUTH.id ? " me" : "");
+        const a = document.createElement("span"), b = document.createElement("b");
+        a.textContent = (i + 1) + ". " + String(r.name || "Haydovchi").slice(0, 14) + (r.ach ? " · " + (r.ach | 0) + " yutuq" : ""); b.textContent = String(r.missions | 0);
+        d.appendChild(a); d.appendChild(b); e2.appendChild(d);
+      });
+    }).catch(() => { const e2 = $("tasksList"); if (e2) { e2.className = "hint"; e2.textContent = "Reytingni o'qib bo'lmadi."; } });
+  }, 500);
+}
+const WHEEL = [5000, 10000, 15000, 25000, 10000, 50000, 5000, 150000], WHEEL_W = [24, 20, 16, 10, 14, 8, 6, 2];
+function wheelCard(){
+  const can = SAVE.wheelDay !== dayKey(new Date());
+  return "<div class='daily'><span>Omad g'ildiragi</span>" + (can ? "<button class='gbtn pulse' type='button' data-wheel='1'>Aylantirish</button>" : "<b>ertaga yana</b>") + "</div>";
+}
+(function wheelInit(){
+  const ov = document.createElement("div"); ov.id = "wheelOv";
+  ov.innerHTML = "<h3>Omad g'ildiragi</h3><div class='wh-box'><div class='wh-ptr'></div><div class='wh' id='whEl'>" + WHEEL.map((v, i) => "<span style='transform:rotate(" + (i * 45 + 22.5) + "deg)'><i>" + (v >= 1000 ? v / 1000 + "k" : v) + "</i></span>").join("") + "</div><div class='wh-hub'></div></div><div id='wheelRes'></div><button type='button' id='whClose' hidden>Yopish</button>";
+  document.body.appendChild(ov);
+  let busy = false;
+  $("whClose").addEventListener("click", () => { ov.style.display = "none"; window.__hold = false; renderStart(); });
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest ? e.target.closest("[data-wheel]") : null; if (!t || busy) return;
+    if (SAVE.wheelDay === dayKey(new Date())) return;
+    busy = true; SAVE.wheelDay = dayKey(new Date());
+    let r = Math.random() * WHEEL_W.reduce((a, b) => a + b, 0), idx = 0; for (; idx < WHEEL_W.length - 1; idx++) { r -= WHEEL_W[idx]; if (r < 0) break; }
+    const prize = WHEEL[idx]; SAVE.bank += prize; persist();
+    const el = $("whEl"); el.style.transition = "none"; el.style.transform = "rotate(0deg)"; void el.offsetWidth;
+    $("wheelRes").textContent = ""; $("whClose").hidden = true; ov.style.display = "flex"; window.__hold = true;
+    el.style.transition = ""; el.style.transform = "rotate(" + (360 * 6 - (idx * 45 + 22.5)) + "deg)";
+    Snd.beep();
+    setTimeout(() => { $("wheelRes").textContent = "+" + fmt(prize) + " so'm!" + (prize >= 150000 ? " JEKPOT!" : ""); $("whClose").hidden = false; Snd.coin(); busy = false; }, 4200);
+  });
+})();
+
 window.__taxi = { S, P, IN, start: startShift, newRide, camera, scene, GLBC, WX, update, setCar: buildPlayerCar, SAVE, SIGNALS, RADARS, exitNpcs, lightState, pickCar, paintMat, CH, startChallenge, submitScore, getRows: () => ROWS, chSpec, chPrepare, utcKey, getRide: () => ride, S, WX, POL, EV, COINS, RTYPES, tune, claimDaily, dailyInfo, checkAch, ACH, startChase: () => { POL.pending = true; }, resetExtra, updateExtra, getPlayer: () => player, renderer, scene, traffic: () => traffic, ride: () => ride, setQuality: (q) => { quality = q; applyQuality(); } };
 requestAnimationFrame(loop);
 })();
@@ -3563,4 +3631,10 @@ requestAnimationFrame(loop);
   if (window.__taksiRoomApi) setup();
 })();
 </script>
-</html>
+<script>
+window.__tasksFetch = function () { return window.__SB.from("mission_stats").select("uid,name,missions,ach").order("missions", { ascending: false }).order("ach", { ascending: false }).limit(10).then(function (r) { if (r.error) throw r.error; return r.data || []; }); };
+window.__tasksPush = function (m, a, nm) {
+  if (!window.__AUTH || !window.__SB) return;
+  try { window.__SB.from("mission_stats").upsert({ uid: window.__AUTH.id, name: String(nm || window.__AUTH.name || "Haydovchi").slice(0, 14) || "Haydovchi", missions: Math.max(0, Math.min(100000, m | 0)), ach: Math.max(0, Math.min(50, a | 0)), updated_at: new Date().toISOString() }, { onConflict: "uid" }).then(function () {}, function () {}); } catch (e) {}
+};
+</script></html>
