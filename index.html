@@ -3852,6 +3852,50 @@ document.addEventListener("click", (e) => {
 });
 try { applyGfx(); } catch (e) { console.error("applyGfx", e.message); }
 
+
+/* ===== v31: prettier cities ===== */
+(function prettyCities(){
+  const r = mulberry(31337), pos = [], idx = [], col = [], cpos = [], cidx = [];
+  const quad = (P, I, C, a, b, c2, d, y, rgb) => { const n = P.length / 3; P.push(a[0], y, a[1], b[0], y, b[1], c2[0], y, c2[1], d[0], y, d[1]); if (C) for (let k = 0; k < 4; k++) C.push(rgb[0], rgb[1], rgb[2]); I.push(n, n + 2, n + 1, n, n + 3, n + 2); };
+  const poplars = [], blossoms = [], gpos = [], gidx = [], gcol = [];
+  EDGES.forEach((E) => {
+    if (E.hw || E.rb || E.city < 0 || E.len < 30) return;
+    const old = zoneAt(E.pts[0][0], E.pts[0][1]) === "old", tone = old ? [0.62, 0.55, 0.45] : [0.58, 0.58, 0.57], gt = old ? [0.5, 0.58, 0.3] : [0.36, 0.55, 0.3];
+    const nA = NODES[E.a].e.length >= 3 ? 10 : 0, nB = NODES[E.b].e.length >= 3 ? 10 : 0;
+    for (let d = nA; d + 5 <= E.len - nB; d += 5) {
+      const p0 = edgePt(E, d), p1 = edgePt(E, d + 5), k = ((d / 5) | 0) % 2 ? 0.96 : 1;
+      for (const sg of [-1, 1]) {
+        const o0 = sg * (E.w / 2), o1 = sg * (E.w / 2 + 2.5), c0 = sg * (E.w / 2 - 0.02), c1 = sg * (E.w / 2 + 0.2);
+        const f = (p, o) => [p.x + (-p.tz) * o, p.z + p.tx * o];
+        quad(pos, idx, col, f(p0, o0), f(p1, o0), f(p1, o1), f(p0, o1), 0.085, [tone[0] * k, tone[1] * k, tone[2] * k]);
+        quad(gpos, gidx, gcol, f(p0, o1), f(p1, o1), f(p1, sg * (E.w / 2 + 5.4)), f(p0, sg * (E.w / 2 + 5.4)), 0.07, [gt[0] * k, gt[1] * k, gt[2] * k]);
+        quad(cpos, cidx, null, f(p0, c0), f(p1, c0), f(p1, c1), f(p0, c1), 0.12);
+      }
+    }
+    if (E.w >= 12 && E.len > 60) for (let d = 14 + r() * 8, k = 0; d < E.len - 14; d += 24, k++) {
+      const q = edgePt(E, d), sg = k % 2 ? 1 : -1, off = sg * (E.w / 2 + 5.4 + r() * 0.8), x = q.x + (-q.tz) * off, z = q.z + q.tx * off;
+      if (roadInfo(x, z, 12).c < 2.5 || riverDist(x, z) < RW / 2 + 6) continue;
+      (r() < 0.62 ? poplars : blossoms).push({ x, z, s: 0.85 + r() * 0.5 });
+    }
+  });
+  const mk = (P, I, C, color, y) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); if (C) g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, vertexColors: !!C, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
+  if (pos.length) { mk(gpos, gidx, gcol, 0xffffff); mk(pos, idx, col, 0xffffff); mk(cpos, cidx, null, 0xe4e0d4); }
+  const d3 = new THREE.Object3D(), cc = new THREE.Color();
+  if (poplars.length) {
+    const tg = new THREE.CylinderGeometry(0.16, 0.22, 1.6, 6); tg.translate(0, 0.8, 0); const lg = new THREE.ConeGeometry(1.15, 9.5, 7); lg.translate(0, 6.2, 0);
+    const T = new THREE.InstancedMesh(tg, new THREE.MeshLambertMaterial({ color: 0x5b4332 }), poplars.length), L = new THREE.InstancedMesh(lg, new THREE.MeshLambertMaterial({ color: 0xffffff }), poplars.length), gr = ["#2c6a3f", "#34774a", "#2a5f38"];
+    poplars.forEach((t, i) => { d3.position.set(t.x, 0.05, t.z); d3.rotation.set(0, r() * 6, 0); d3.scale.setScalar(t.s); d3.updateMatrix(); T.setMatrixAt(i, d3.matrix); L.setMatrixAt(i, d3.matrix); L.setColorAt(i, cc.set(gr[(r() * 3) | 0])); });
+    [T, L].forEach((m) => { m.castShadow = true; m.frustumCulled = false; scene.add(m); }); L.instanceColor.needsUpdate = true;
+  }
+  if (blossoms.length) {
+    const tg = new THREE.CylinderGeometry(0.18, 0.26, 1.9, 6); tg.translate(0, 0.95, 0); const lg = new THREE.IcosahedronGeometry(1.7, 1); lg.translate(0, 3.2, 0);
+    const T = new THREE.InstancedMesh(tg, new THREE.MeshLambertMaterial({ color: 0x4a3626 }), blossoms.length), L = new THREE.InstancedMesh(lg, new THREE.MeshLambertMaterial({ color: 0xffffff }), blossoms.length), pk = ["#f0a3c0", "#f7c7d6", "#f2b84b", "#e98aa8", "#c9a4e0"];
+    blossoms.forEach((t, i) => { d3.position.set(t.x, 0.05, t.z); d3.rotation.set(0, r() * 6, 0); d3.scale.setScalar(t.s); d3.updateMatrix(); T.setMatrixAt(i, d3.matrix); L.setMatrixAt(i, d3.matrix); L.setColorAt(i, cc.set(pk[(r() * pk.length) | 0])); });
+    [T, L].forEach((m) => { m.castShadow = true; m.frustumCulled = false; scene.add(m); }); L.instanceColor.needsUpdate = true;
+  }
+})();
+
 window.__taxi = { S, P, IN, start: startShift, newRide, camera, scene, GLBC, WX, update, setCar: buildPlayerCar, SAVE, SIGNALS, RADARS, exitNpcs, lightState, pickCar, paintMat, CH, startChallenge, submitScore, getRows: () => ROWS, chSpec, chPrepare, utcKey, getRide: () => ride, S, WX, POL, EV, COINS, RTYPES, tune, claimDaily, dailyInfo, checkAch, ACH, startChase: () => { POL.pending = true; }, resetExtra, updateExtra, getPlayer: () => player, renderer, scene, traffic: () => traffic, ride: () => ride, setQuality: (q) => { quality = q; applyQuality(); } };
 requestAnimationFrame(loop);
 })();
