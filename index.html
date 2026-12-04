@@ -22,6 +22,25 @@
 #chatBox input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;padding:8px 10px;font-size:16px}
 #chatBox form button{border:0;border-radius:10px;background:#ffc82e;color:#241a00;font:800 13px Rubik,system-ui,sans-serif;padding:0 14px;cursor:pointer}
 </style><style>#pwaBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:62;display:none;padding:8px 16px;border-radius:999px;border:0;background:#ffc82e;color:#241a00;font:800 12px Rubik,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}#pwaTip{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:62;display:none;max-width:min(360px,80vw);padding:8px 12px;border-radius:12px;background:rgba(10,18,26,.94);color:#f4f1e8;font:600 12px/1.4 Rubik,system-ui,sans-serif;text-align:center}</style><style>
+#wheelRes{font-size:26px!important;text-align:center;min-height:56px!important}#wheelRes small{display:block;font:600 12px var(--f-body);color:#f4f1e8;opacity:.75;margin-top:3px}
+#wheelRes.pop{animation:whpop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes whpop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@media (max-height:470px){#wheelRes{font-size:20px!important;min-height:44px!important;margin:6px 0 4px!important}}
+</style><style>
+#offer{position:absolute;right:max(12px,env(safe-area-inset-right));top:80px;width:min(310px,46vw);z-index:7;background:linear-gradient(180deg,rgba(20,42,92,.97),rgba(13,31,69,.97));border:1px solid #e9b949;border-radius:16px 16px 8px 8px;box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 3px rgba(13,31,69,.95),inset 0 0 0 4px rgba(233,185,73,.3);padding:12px 14px 12px;color:#f4f1e8;font-family:var(--f-body);animation:offin .22s ease-out}
+@keyframes offin{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
+#offer .oh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#offer .oh span{font:600 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:#1fb5ad}
+#offer .fare{font:800 24px/1 var(--f-display);color:#ffc82e}#offer .sub{font:500 11.5px var(--f-body);opacity:.75;margin-top:2px}
+#offer .pt{display:grid;grid-template-columns:14px 1fr;gap:2px 8px;margin:9px 0 6px;font:500 13px/1.25 var(--f-body)}
+#offer .pt i{width:10px;height:10px;border-radius:50%;margin-top:3px;background:#2fd4e8}#offer .pt i.d{background:#ffc82e;border-radius:2px}
+#offer .pt small{display:block;font:500 11px var(--f-body);opacity:.65}
+#offer .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;margin:8px 0}#offer .bar b{display:block;height:100%;background:#ffc82e;width:100%}
+#offer .bt{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+#offer button{min-height:44px;border-radius:10px;font:800 13px var(--f-body);cursor:pointer;touch-action:manipulation}
+#offer .no{background:transparent;color:#f4f1e8;border:1px solid rgba(255,255,255,.35)}#offer .ok{background:linear-gradient(180deg,#ffd24a,#f0b21a);color:#241a00;border:0}
+#offer .pen{font:500 10.5px var(--f-body);opacity:.6;text-align:center;margin-top:5px}
+@media (orientation:landscape) and (max-height:520px){#offer .pen{display:none}#offer{top:74px;padding:8px 11px;width:min(290px,44vw)}#offer .fare{font-size:20px}#offer .pt{margin:6px 0 4px;font-size:12px}#offer button{min-height:40px}#offer .bar{margin:6px 0}}
+@media (orientation:portrait){#offer{top:auto;bottom:150px;right:50%;transform:translateX(50%);width:min(340px,92vw);animation:none}}
+</style><style>
 /* ===== v37 o'zbekona ===== */
 :root{--uz-indigo:#0d1f45;--uz-indigo2:#142a5c;--uz-turq:#1fb5ad;--uz-gold:#e9b949;--uz-red:#c8344d;--glass:rgba(13,31,69,.82);--glass-line:rgba(233,185,73,.38)}
 .overlay.menu::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2764%27 height=%2764%27 viewBox=%270 0 64 64%27 fill=%27none%27 stroke=%27%23e9b949%27 stroke-width=%271.2%27%3E%3Cpath d=%27M32 4l6.5 15.5L54 13l-6.5 15.5L63 32l-15.5 6.5L54 51l-15.5-6.5L32 60l-6.5-15.5L10 51l6.5-15.5L1 32l15.5-6.5L10 13l15.5 6.5z%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%276%27/%3E%3Cpath d=%27M0 0l8 8M64 0l-8 8M0 64l8-8M64 64l-8-8%27 stroke-width=%271%27/%3E%3C/svg%3E") 0 0/64px 64px;opacity:.1;-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 30%,transparent 62%);mask-image:linear-gradient(90deg,#000 0%,#000 30%,transparent 62%)}
@@ -401,6 +420,7 @@ body{margin:0;background:#0a1418;color:var(--ink);font-family:var(--f-body);over
 
   <div class="polbar" id="polbar" hidden></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="offer" hidden></div>
 
   <div class="overlay menu" id="startOv"></div>
   <input type="checkbox" id="sndToggle" checked hidden>
@@ -2351,7 +2371,7 @@ function doorPoint(){
 }
 function killRide(){ if (ride && ride.npc) scene.remove(ride.npc.g); ride = null; }
 
-function newRide(){ newRide0(); }
+function newRide(){ newRide0(); offerize(); }
 function newRide0(){
   let pickup, dest = null;
   if (CH.mode !== "free") {
@@ -2361,7 +2381,7 @@ function newRide0(){
     });
   } else {
     pickup = pickPoint(110, 300, P);
-    dest = pickDest(pickup, S.left > 170);
+    dest = SAVE.rideMode === "city" ? pickDestCity(pickup) : pickDest(pickup, S.left > 170);
   }
   let IC = null;
   const rm = SAVE.rideMode || "mix";
@@ -2606,7 +2626,7 @@ function startShift(){
   Snd.set($("sndToggle").checked); Snd.init(); Snd.resume();
   Object.assign(S, { mode: "playing", left: SHIFT, gross: 0, costs: 0, fuel: 100, rating: 4.5, rides: 0, tips: 0, crashes: 0, fines: 0, fuelCost: 0, streak: 0, rush: false, crashCool: 0, tow: 0, shake: 0, flash: 0, spawnT: 1.0, lowWarn: false, refuelAcc: 0,
     tipCount: 0, maxStreak: 0, far: 0, litersBought: 0, missionBonus: 0, fineCool: 0, refueling: false, honkT: 8, cakes: 0, coinsGot: 0, escapes: 0, types: {}, nightRides: 0, rainRides: 0, missions: pendingMissions.map((d) => ({ d, done: false })) });
-  killRide(); resetPlayer(); resetExtra(); respawnTraffic(16 + chTraffic()); bPick.g.visible = false; bDest.g.visible = false;
+  killRide(); resetPlayer(); placeCity(); resetExtra(); respawnTraffic(16 + chTraffic()); bPick.g.visible = false; bDest.g.visible = false;
   $("startOv").hidden = true; $("endOv").hidden = true; $("garageOv").hidden = true;
   toast("Smena boshlandi. Omad!", "good");
 }
@@ -3703,9 +3723,10 @@ function wheelCard(){
     const prize = WHEEL[idx]; SAVE.bank += prize; persist();
     const el = $("whEl"); el.style.transition = "none"; el.style.transform = "rotate(0deg)"; void el.offsetWidth;
     $("wheelRes").textContent = ""; $("whClose").hidden = true; ov.style.display = "flex"; window.__hold = true;
-    el.style.transition = ""; el.style.transform = "rotate(" + (360 * 6 - (idx * 45 + 22.5)) + "deg)";
+    void ov.offsetWidth; const fin = "rotate(" + (360 * 6 - (idx * 45 + 22.5)) + "deg)";
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = "transform 4s cubic-bezier(.12,.7,.1,1)"; el.style.transform = fin; }));
     Snd.beep();
-    setTimeout(() => { $("wheelRes").textContent = "+" + fmt(prize) + " so'm!" + (prize >= 150000 ? " JEKPOT!" : ""); $("whClose").hidden = false; Snd.coin(); busy = false; }, 4200);
+    setTimeout(() => { const wr = $("wheelRes"); wr.innerHTML = "+" + fmt(prize) + " so'm!" + (prize >= 150000 ? " JEKPOT!" : "") + "<small>Hamyonda: " + fmt(SAVE.bank) + " so'm</small>"; wr.classList.remove("pop"); void wr.offsetWidth; wr.classList.add("pop"); $("whClose").hidden = false; Snd.coin(); busy = false; }, 4200);
   });
 })();
 
@@ -4042,7 +4063,89 @@ document.addEventListener("click", (e) => {
   if (document.hidden) off();
 })();
 
-window.__taxi = { S, P, IN, start: startShift, newRide, camera, scene, GLBC, WX, update, setCar: buildPlayerCar, SAVE, SIGNALS, RADARS, exitNpcs, lightState, pickCar, paintMat, CH, startChallenge, submitScore, getRows: () => ROWS, chSpec, chPrepare, utcKey, getRide: () => ride, S, WX, POL, EV, COINS, RTYPES, tune, claimDaily, dailyInfo, checkAch, ACH, startChase: () => { POL.pending = true; }, resetExtra, updateExtra, getPlayer: () => player, renderer, scene, traffic: () => traffic, ride: () => ride, setQuality: (q) => { quality = q; applyQuality(); } };
+
+/* ===== v38: shahar tanlash + buyurtma taklifi ===== */
+var OFFER = null;
+const STREETS = [
+  ["Amir Temur", "Navoiy", "Shota Rustaveli", "Bobur", "Mustaqillik", "Chilonzor", "Yunusobod", "Mirzo Ulug'bek", "Oybek", "Furqat", "Sharof Rashidov", "Muqimiy", "Qatortol", "Beruniy", "Labzak", "Bog'ishamol", "Qoratosh", "Sebzor", "Nukus", "Taras Shevchenko"],
+  ["Registon", "Toshkent", "Shohizinda", "Dagbit", "Mirzo Ulug'bek", "Ipak yo'li", "Universitet", "Gagarin", "Bibixonim", "Rudakiy", "Amir Temur", "Gul Bog'", "Qo'qon"],
+  ["Bahouddin Naqshbandiy", "Ibn Sino", "Lyabi-hovuz", "Mustaqillik", "Xo'ja Nurobod", "Samarqand darvoza", "Ark", "Kogon", "G'ijduvon", "Mir Arab"]
+];
+function addrOf(p, withCity){
+  const r = roadInfo(p.x, p.z, 40), E = r.s ? EDGES[r.s.e] : null, ci = E ? (E.city || 0) : cityNear(p.x, p.z)[0].id, list = STREETS[ci] || STREETS[0];
+  const h = ((E ? E.id : 0) * 2654435761 >>> 0), name = list[h % list.length], no = 1 + ((Math.round(p.x * 0.37 + p.z * 0.73) % 90) + 90) % 90;
+  return (withCity ? CITIES[ci].name + ", " : "") + name + " ko'chasi, " + no;
+}
+function pickDestCity(pk){
+  const cid = cityNear(pk.x, pk.z)[0].id, pool = RIDE_E.filter((E) => E.city === cid);
+  for (let t = 0; t < 120 && pool.length; t++) {
+    const E = pool[(Math.random() * pool.length) | 0], p = sidewalkAt(E, 10 + Math.random() * (E.len - 20)), m = Math.abs(p.x - pk.x) + Math.abs(p.z - pk.z);
+    if (m >= (t < 80 ? 220 : 140) && m <= (t < 80 ? 520 : 900)) return p;
+  }
+  return pickDest(pk, false);
+}
+function cityList(){ return CITIES.map((c) => [c.id, c.name]); }
+function placeCity(){
+  if (CH.mode !== "free" || SAVE.rideMode !== "city") return;
+  const id = SAVE.rideCity | 0; if (!id || !CITIES[id]) return;
+  const c = CITIES[id]; let E = null, bd = 1e9;
+  EDGES.forEach((e) => { if (e.city !== id || e.rb || e.hw || e.len < 70 || e.w < 12) return; const m = edgePt(e, e.len / 2), d = Math.hypot(m.x - c.x, m.z - c.z) + (e.w >= 14 ? 0 : 25); if (d < bd) { bd = d; E = e; } });
+  if (!E) return;
+  const p = edgePt(E, E.len * 0.45);
+  Object.assign(P, { x: p.x + (-p.tz) * 4, z: p.z + p.tx * 4, yaw: Math.atan2(p.tx, p.tz) }); camYaw = P.yaw;
+}
+(function(){
+  const _rr = rideModeRow;
+  rideModeRow = function(compact){
+    let h = _rr(compact);
+    if ((SAVE.rideMode || "mix") === "city") {
+      const cur = SAVE.rideCity | 0, b = cityList().map((m) => "<button class='gbtn' type='button' style='opacity:" + (cur === m[0] ? 1 : 0.45) + (compact ? ";flex:1;padding:7px 4px;font-size:12px;white-space:nowrap" : "") + "' data-rc='" + m[0] + "'>" + m[1] + "</button>").join("");
+      h += "<div class='trow rm'" + (compact ? " style='grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 4px'" : "") + "><span style='font-size:" + (compact ? "12" : "14") + "px;opacity:.8;white-space:nowrap'>Shahar:</span><span style='display:flex;gap:5px;" + (compact ? "flex:1" : "flex-wrap:wrap;justify-content:flex-end") + "'>" + b + "</span></div>";
+    }
+    return h;
+  };
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest ? e.target.closest("[data-rc]") : null; if (!t) return; e.stopPropagation();
+    SAVE.rideCity = Math.max(0, Math.min(CITIES.length - 1, +t.dataset.rc | 0)); persist();
+    try { renderMenu(MENU.view); } catch (x) { /* ignore */ }
+    toast("Shahar: " + CITIES[SAVE.rideCity].name + " (smena shu yerdan boshlanadi)", "good");
+  }, true);
+  const _k = killRide; killRide = function(){ clearOffer(); _k(); };
+  const _u = updateRide; updateRide = function(dt){ if (OFFER) { offerTick(dt); return; } _u(dt); };
+})();
+function offerize(){
+  if (CH.mode !== "free" || S.mode !== "playing" || !ride) return;
+  const r = ride; ride = null;
+  OFFER = { r, t: 10, el: $("offer") };
+  S.offers = (S.offers || 0) + 1;
+  const d = Math.hypot(r.pickup.x - P.x, r.pickup.z - P.z), eta = Math.max(1, Math.round(d / 11 / 60 * 10) / 10);
+  const el = OFFER.el, lbl = r.type && r.type.label ? r.type.label : (r.ic ? "Shaharlararo" : "Buyurtma");
+  el.innerHTML = "<div class='oh'><span>" + lbl + "</span><span id='ofT'>10 s</span></div><div class='fare'>" + fmt(r.fare) + " so'm</div>" +
+    "<div class='sub'>Safar ~" + (r.manh / 1000).toFixed(1) + " km · " + fmt(Math.round(r.fare / Math.max(0.3, r.manh / 1000) / 100) * 100) + " so'm/km</div>" +
+    "<div class='pt'><i></i><div>" + addrOf(r.pickup, false) + "<small>Mijoz " + (d < 1000 ? Math.round(d) + " m" : (d / 1000).toFixed(1) + " km") + " · ~" + eta + " daq</small></div><i class='d'></i><div>" + addrOf(r.dest, !!r.ic) + "<small>Manzil" + (r.ic ? " · " + r.ic.from + " → " + r.ic.to : "") + "</small></div></div>" +
+    "<div class='bar'><b id='ofB'></b></div><div class='bt'><button class='no' type='button' id='ofNo'>Rad etish</button><button class='ok' type='button' id='ofOk'>Qabul qilish</button></div><div class='pen'>Rad etsangiz yoki javob bermasangiz reyting biroz tushadi</div>";
+  el.hidden = false; try { tEl.classList.remove("show"); } catch (e) { /* ignore */ }
+  $("ofOk").onclick = () => offerAccept(); $("ofNo").onclick = () => offerDecline(false);
+}
+function clearOffer(){ if (!OFFER) return; try { scene.remove(OFFER.r.npc.g); } catch (e) { /* ignore */ } bPick.g.visible = false; OFFER.el.hidden = true; OFFER = null; }
+function offerAccept(){
+  if (!OFFER) return; const o = OFFER; OFFER = null; o.el.hidden = true; ride = o.r; S.acc = (S.acc || 0) + 1;
+  bPick.g.position.set(ride.pickup.x, 0, ride.pickup.z); bPick.g.visible = true; bDest.g.visible = false; Snd.door && Snd.door();
+  toast("Qabul qilindi · yo'lovchini oling", "good");
+}
+function offerDecline(timeout){
+  if (!OFFER) return; clearOffer(); S.rating = Math.max(1, S.rating - (timeout ? 0.05 : 0.03)); S.spawnT = 1.6; S.streak = Math.max(0, S.streak);
+  toast(timeout ? "Javob berilmadi · reyting −0.05" : "Rad etildi · reyting −0.03", "bad"); try { Snd.bad(); } catch (e) { /* ignore */ }
+}
+function offerTick(dt){
+  if (S.mode !== "playing") { clearOffer(); return; }
+  OFFER.t -= dt; const t = Math.max(0, OFFER.t);
+  const a = $("ofT"), b = $("ofB"); if (a) a.textContent = Math.ceil(t) + " s"; if (b) b.style.width = (t / 10 * 100) + "%";
+  if (OFFER.t <= 0) offerDecline(true);
+}
+document.addEventListener("keydown", (e) => { if (!OFFER) return; if (e.key === "Enter") offerAccept(); else if (e.key === "Backspace" || e.key === "n" || e.key === "N") offerDecline(false); });
+
+window.__taxi = { offer: () => OFFER, offerAccept, offerDecline, placeCity, S, P, IN, start: startShift, newRide, camera, scene, GLBC, WX, update, setCar: buildPlayerCar, SAVE, SIGNALS, RADARS, exitNpcs, lightState, pickCar, paintMat, CH, startChallenge, submitScore, getRows: () => ROWS, chSpec, chPrepare, utcKey, getRide: () => ride, S, WX, POL, EV, COINS, RTYPES, tune, claimDaily, dailyInfo, checkAch, ACH, startChase: () => { POL.pending = true; }, resetExtra, updateExtra, getPlayer: () => player, renderer, scene, traffic: () => traffic, ride: () => ride, setQuality: (q) => { quality = q; applyQuality(); } };
 requestAnimationFrame(loop);
 })();
 </script>
