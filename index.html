@@ -21,7 +21,7 @@
 #chatBox form{display:flex;gap:6px;padding:6px;border-top:1px solid rgba(255,255,255,.12)}
 #chatBox input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;padding:8px 10px;font-size:16px}
 #chatBox form button{border:0;border-radius:10px;background:#ffc82e;color:#241a00;font:800 13px Rubik,system-ui,sans-serif;padding:0 14px;cursor:pointer}
-</style><style>#pwaBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:62;display:none;padding:8px 16px;border-radius:999px;border:0;background:#ffc82e;color:#241a00;font:800 12px Rubik,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}#pwaTip{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:62;display:none;max-width:min(360px,80vw);padding:8px 12px;border-radius:12px;background:rgba(10,18,26,.94);color:#f4f1e8;font:600 12px/1.4 Rubik,system-ui,sans-serif;text-align:center}</style><style>
+</style><style>#pwaBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:62;display:none;padding:8px 16px;border-radius:999px;border:0;background:#ffc82e;color:#241a00;font:800 12px Rubik,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}#pwaTip{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:62;display:none;max-width:min(360px,80vw);padding:8px 12px;border-radius:12px;background:rgba(10,18,26,.94);color:#f4f1e8;font:600 12px/1.4 Rubik,system-ui,sans-serif;text-align:center}</style><style>#game::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 58%,rgba(0,0,0,0) 52%,rgba(10,14,34,.34) 100%)}#gl{filter:saturate(1.1) contrast(1.04)}</style><style>
 #talk{position:absolute;left:max(12px,env(safe-area-inset-left));top:84px;width:min(300px,44vw);z-index:7;background:linear-gradient(180deg,rgba(20,42,92,.97),rgba(13,31,69,.97));border:1px solid #e9b949;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 0 0 3px rgba(13,31,69,.95),inset 0 0 0 4px rgba(233,185,73,.28);padding:10px 12px;color:#f4f1e8;font-family:var(--f-body);animation:offin .22s ease-out}
 #talk .tn{font:700 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:#7ff0e8}#talk .tq{font:500 13.5px/1.3 var(--f-body);margin:3px 0 8px}
 #talk button{display:block;width:100%;text-align:left;margin-top:5px;min-height:38px;padding:7px 10px;border-radius:10px;border:1px solid rgba(233,185,73,.4);background:linear-gradient(180deg,#1f3d80,#10234f);color:#fff;font:600 12.5px var(--f-body);cursor:pointer;touch-action:manipulation}
@@ -892,14 +892,17 @@ function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 
 /* ============ renderer, scene, lights ============ */
 const gameEl = $("game");
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: true }); }
+var WEAK = !!((navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)), VIEWQ = 1;
+var IS_COARSE = !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches);
+try { renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: !(IS_COARSE && WEAK), powerPreference: "high-performance" }); }
 catch (e) { $("fatal").hidden = false; return; }
 const coarse = !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches);
-const PR_MAX = Math.min(window.devicePixelRatio || 1, coarse ? 3 : 2.5); let pixelRatio = Math.min(PR_MAX, Math.max(2, 1920 / Math.max(window.innerWidth || 844, 360)));
+const PR_MAX = Math.min(window.devicePixelRatio || 1, coarse ? 3 : 2.5); function autoRatio(w){ if (!IS_COARSE) return Math.min(PR_MAX, Math.max(2, 1920 / Math.max(w || 844, 360))); return Math.min(PR_MAX, Math.max(1, (WEAK ? 1150 : 1500) / Math.max(w || 844, 360))); }
+let pixelRatio = autoRatio(Math.max(window.innerWidth || 844, window.innerHeight || 0));
 renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+renderer.shadowMap.type = IS_COARSE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+const maxAniso = Math.min(WEAK ? 2 : (IS_COARSE ? 4 : 8), renderer.capabilities.getMaxAnisotropy());
 
 const HORIZON = 0xf0a578;
 const scene = new THREE.Scene();
@@ -3108,10 +3111,14 @@ function render(dt){
 }
 
 /* ============ main loop ============ */
-let last = performance.now(), fpsEma = 60, lowT = 0, quality = 2;
+let last = performance.now(), fpsEma = 60, lowT = 0, quality = WEAK ? 1 : 2;
+function setShadowSize(n){ if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } }
 function applyQuality(){
-  if (quality <= 0) { sun.castShadow = false; pixelRatio = Math.min(pixelRatio, 1.4); }
-  else pixelRatio = Math.min(pixelRatio, Math.max(1.5, PR_MAX - 0.5));
+  const lite = SAVE.gfx === "lite";
+  VIEWQ = lite ? 0.6 : (quality >= 2 ? 1 : quality === 1 ? 0.8 : 0.6);
+  if (quality <= 0 || lite) { sun.castShadow = false; pixelRatio = Math.min(pixelRatio, lite ? 1.1 : 1.15); }
+  else if (quality === 1) { sun.castShadow = true; setShadowSize(1024); pixelRatio = Math.min(pixelRatio, 1.6); }
+  else { sun.castShadow = true; setShadowSize(coarse ? 1536 : 2048); pixelRatio = Math.min(pixelRatio, Math.max(1.5, PR_MAX - 0.5)); }
   resize();
 }
 /* ============ extras: weather, night, ride types, events, coins, police, tuning, achievements ============ */
@@ -3175,7 +3182,7 @@ function updateWeather(dt){
   skyMesh.children.forEach((c) => { if (c.isSprite && c.material) { c.material.color.copy(tmpC).multiplyScalar(1.0); c.material.opacity = (c.material.userData.o0 || (c.material.userData.o0 = c.material.opacity)) * (1 - n * 0.75); } });
   stars.material.opacity = clamp((n - 0.35) / 0.5, 0, 1) * (1 - Math.min(1, wet * 1.2));
   tmpC.copy(fogDay).lerp(fogNight, n); tmpC2.copy(fogGrey).lerp(fogGreyN, n); tmpC.lerp(tmpC2, Math.min(1, rn * 0.75 + fg * 0.9));
-  scene.fog.color.copy(tmpC); scene.fog.near = 70 - 55 * fg - 22 * rn; scene.fog.far = 350 - 200 * fg - 110 * rn - 40 * n;
+  scene.fog.color.copy(tmpC); scene.fog.near = 70 - 55 * fg - 22 * rn; scene.fog.far = (350 - 200 * fg - 110 * rn - 40 * n) * VIEWQ;
   // lights
   hemi.color.copy(hemiDay).lerp(hemiNight, n); hemi.groundColor.copy(gDay).lerp(gNight, n);
   hemi.intensity = (0.9 - 0.48 * n) * (1 - 0.25 * wet);
@@ -3730,8 +3737,8 @@ function loop(now){
   if (window.__hold || (window.__isPortrait && window.__isPortrait())) { requestAnimationFrame(loop); return; } raceTick(dt); update(dt); updateRemotes(dt); render(dt); hud(); hudX(dt);
   fpsEma = lerp(fpsEma, 1 / Math.max(raw, 0.001), 0.05);
   if (fpsEma < 38) { lowT += raw; window.__hiT = 0; } else if (fpsEma > 57) { window.__hiT = (window.__hiT || 0) + raw; lowT = 0; } else { lowT = 0; window.__hiT = 0; }
-  if (lowT > 2.5 && !window.__gfxFixed) { lowT = 0; fpsEma = 60; if (pixelRatio > 1.5) { pixelRatio = Math.max(1.5, pixelRatio - 0.25); resize(); } else if (quality > 0) { quality--; sun.castShadow = false; } }
-  if ((window.__hiT || 0) > 6 && !window.__gfxFixed && pixelRatio < PR_MAX - 0.01 && quality > 0) { window.__hiT = 0; pixelRatio = Math.min(PR_MAX, pixelRatio + 0.25); resize(); }
+  if (lowT > 2.5 && !window.__gfxFixed) { lowT = 0; fpsEma = 60; if (pixelRatio > 1.3) { pixelRatio = Math.max(1.2, pixelRatio - 0.25); resize(); } else if (quality > 0) { quality--; applyQuality(); } else if (pixelRatio > 0.85) { pixelRatio = Math.max(0.8, pixelRatio - 0.1); resize(); } }
+  if ((window.__hiT || 0) > 6 && !window.__gfxFixed && pixelRatio < PR_MAX - 0.01 && quality > 0) { window.__hiT = 0; pixelRatio = Math.min(quality >= 2 ? PR_MAX : (quality === 1 ? 1.6 : 1.15), pixelRatio + 0.25); resize(); }
   requestAnimationFrame(loop);
 }
 
@@ -4039,25 +4046,26 @@ function raceRematch(){
 }
 function gfxFixedRatio(){
   const m = SAVE.gfx || "auto", w = Math.max(gameEl.clientWidth || 844, 320), h = Math.max(gameEl.clientHeight || 390, 200), L = Math.max(w, h);
-  let r = (m === "uhd" ? 3840 : 1920) / L;
+  let r = (m === "uhd" ? 3840 : m === "lite" ? 1000 : 1920) / L;
   r = Math.min(r, Math.sqrt(3840 * 2160 * 1.05 / (w * h)), Math.min(8192, renderer.capabilities.maxTextureSize || 4096) / L);
-  return Math.max(1, r);
+  return Math.max(m === "lite" ? 0.8 : 1, r);
 }
 function applyGfx(){
   const m = SAVE.gfx || "auto"; window.__gfxFixed = m !== "auto";
-  if (window.__gfxFixed) pixelRatio = gfxFixedRatio(); else pixelRatio = Math.min(PR_MAX, Math.max(2, 1920 / Math.max(gameEl.clientWidth || 844, 360)));
-  const ss = m === "uhd" ? 4096 : (coarse ? 1536 : 2048);
+  if (window.__gfxFixed) pixelRatio = gfxFixedRatio(); else pixelRatio = autoRatio(Math.max(gameEl.clientWidth || 844, gameEl.clientHeight || 0));
+  const ss = m === "uhd" ? 4096 : m === "lite" ? 1024 : (coarse ? 1536 : 2048);
   if (sun.shadow.mapSize.x !== ss) { sun.shadow.mapSize.set(ss, ss); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-  if (window.__gfxFixed) { sun.castShadow = true; quality = 2; }
+  if (m === "lite") { quality = 0; applyQuality(); return; }
+  if (window.__gfxFixed) { sun.castShadow = true; quality = 2; VIEWQ = 1; } else { quality = WEAK ? 1 : 2; applyQuality(); return; }
   resize();
 }
 function gfxRow(){
   const cur = SAVE.gfx || "auto";
-  return "<div class='trow'><span>Grafika</span><span style='display:flex;gap:6px'>" + [["auto", "Avto"], ["fhd", "FHD"], ["uhd", "4K"]].map((g) => "<button class='gbtn' type='button' style='opacity:" + (cur === g[0] ? 1 : 0.45) + "' data-gfx='" + g[0] + "'>" + g[1] + "</button>").join("") + "</span></div><p class='hint'>Avto: telefonga moslab o'zi sozlaydi. FHD: 1920 piksel. 4K: 3840 piksel, kuchli qurilma kerak, sekin ishlasa Avto'ga qayting.</p>";
+  return "<div class='trow'><span>Grafika</span><span style='display:flex;gap:6px'>" + [["auto", "Avto"], ["lite", "Yengil"], ["fhd", "FHD"], ["uhd", "4K"]].map((g) => "<button class='gbtn' type='button' style='opacity:" + (cur === g[0] ? 1 : 0.45) + "' data-gfx='" + g[0] + "'>" + g[1] + "</button>").join("") + "</span></div><p class='hint'>Avto: telefonga moslab o'zi sozlaydi. FHD: 1920 piksel. 4K: 3840 piksel, kuchli qurilma kerak, sekin ishlasa Avto'ga qayting.</p>";
 }
 document.addEventListener("click", (e) => {
   const t = e.target.closest ? e.target.closest("[data-gfx]") : null; if (!t) return;
-  SAVE.gfx = ["auto", "fhd", "uhd"].includes(t.dataset.gfx) ? t.dataset.gfx : "auto"; persist(); applyGfx(); renderMenu("set");
+  SAVE.gfx = ["auto", "lite", "fhd", "uhd"].includes(t.dataset.gfx) ? t.dataset.gfx : "auto"; persist(); applyGfx(); renderMenu("set");
 });
 try { applyGfx(); } catch (e) { console.error("applyGfx", e.message); }
 
