@@ -1973,7 +1973,8 @@ const Snd = (() => {
       E = { o1, o2, o3, og, tw, twg, lp, eg, bp, ig, lp2, tg, wg, sg, rg, gear: 1, shift: 0, car: "" };
     } catch (e) { ctx = null; E = null; }
   }
-  const resume = () => { if (ctx && ctx.state === "suspended") ctx.resume(); };
+  let bgHold = false;
+  const resume = () => { if (bgHold) return; if (ctx && ctx.state === "suspended") ctx.resume(); };
   /* per-car engine voices: fire = rpm divisor (4 cyl: 30, 3 cyl: 40), mix = oscillator gains, r2/r3 = harmonic ratios */
   const PROF = {
     Spark:   { fire: 30, idle: 1050, span: 5500, mix: [0.38, 0.2, 0.34], r2: 0.5, r3: 2.02, t1: "sawtooth", t2: "square", lpB: 560, lpR: 0.36, lpT: 480, gain: 0.85, intake: 1.2, turbo: 0, horn: [500, 625] },
@@ -2050,6 +2051,8 @@ const Snd = (() => {
   }
   return {
     init, resume, drive, hornOn, honkAt, amb,
+    pause(){ if (ctx && ctx.state === "running") { bgHold = true; try { ctx.suspend(); } catch (e) { /* ignore */ } } },
+    unpause(){ if (bgHold && ctx) { bgHold = false; try { ctx.resume(); } catch (e) { /* ignore */ } } },
     thump(power){ burst(500 + power * 500, 0.4, clamp(0.25 + power * 0.5, 0.2, 0.9)); tone(70, 0.25, "sine", 0.4); },
     coin(){ tone(880, 0.12, "sine", 0.2); tone(1320, 0.22, "sine", 0.2, 0.09); },
     beep(){ tone(660, 0.1, "sine", 0.16); tone(880, 0.14, "sine", 0.16, 0.08); },
@@ -2329,7 +2332,8 @@ function newRide0(){
     dest = pickDest(pickup, S.left > 170);
   }
   let IC = null;
-  if (CH.mode === "free" && S.left > 70 && Math.random() < 0.4) {
+  const rm = SAVE.rideMode || "mix";
+  if (CH.mode === "free" && rm !== "city" && S.left > 70 && (rm === "inter" || Math.random() < 0.4)) {
     const cs = window.__world.CITIES; let cur = cs[0], bd = 1e9; cs.forEach((c) => { const d = Math.hypot(pickup.x - c.x, pickup.z - c.z); if (d < bd) { bd = d; cur = c; } });
     const tc = cs.filter((c) => c !== cur)[(Math.random() * (cs.length - 1)) | 0], cand = tc ? RIDE_E.filter((E) => E.city === tc.id && E.len > 60) : [];
     if (cand.length) { const E = cand[(Math.random() * cand.length) | 0]; dest = sidewalkAt(E, 10 + Math.random() * (E.len - 20)); IC = { from: cur.name, to: tc.name }; }
@@ -3484,6 +3488,7 @@ function menuMain(){
   const lv = xpInfo(SAVE.xp), sp = chSpec("daily-" + utcKey()), chDone = SAVE.chDone === utcKey(), d = dailyInfo(), doneN = ACH.filter((a) => SAVE.ach[a.id]).length;
   let h = "<div class='mn'><div class='mn-l'><div class='logo'><span class='plate'>TAKSI</span><h1>Taksi Smenasi <em>3D</em></h1><p>Toshkent · kechki smena</p><i class='chk'></i></div><nav class='mnav'>";
   h += mbtn("play", IC.play, "O'ynash", "Erkin smena · " + esc(CAR.name), "play");
+  h += rideModeRow(true);
   h += mbtn("chal", IC.chal, "Kunlik chellenj", esc(sp.t), "", chDone ? "✓" : "YANGI");
   h += mbtn("race", IC.race, "Do'st poygasi", "Kod bilan bellashing");
   h += mbtn("garage", IC.car, "Garaj", "Mashina va tuning");
@@ -3515,6 +3520,7 @@ function menuSet(){
   const on = $("sndToggle").checked;
   return sheet("Sozlamalar", "<div class='mlist'><span class='lbl'>Ism</span><input class='share' id='nickIn' maxlength='14' placeholder='Taxallus' value='" + esc(SAVE.name || "") + "' autocomplete='off'></div>" +
     "<div class='trow'><span>Ovoz</span><button class='gbtn' type='button' data-m='snd'>" + (on ? "Yoqilgan" : "O'chirilgan") + "</button></div>" +
+    rideModeRow(false) +
     gfxRow() +
     (FS_OK ? "<div class='trow'><span>To'liq ekran</span><button class='gbtn' type='button' data-m='fs'>Yoqish</button></div>" : "") +
     "<div class='mlist'><span class='lbl'>Statistika</span><div class='mrow2'><span>Smenalar</span><b>" + SAVE.shifts + "</b></div><div class='mrow2'><span>Yo'lovchilar</span><b>" + SAVE.rides + "</b></div><div class='mrow2'><span>Eng yaxshi smena</span><b>" + fmt(SAVE.best) + "</b></div><div class='mrow2'><span>Tangalar</span><b>" + SAVE.coins + "</b></div><div class='mrow2'><span>Yetkazilgan tortlar</span><b>" + SAVE.cakes + "</b></div><div class='mrow2'><span>Politsiyadan qochish</span><b>" + SAVE.escapes + "</b></div></div>" +
@@ -3976,6 +3982,32 @@ try { applyGfx(); } catch (e) { console.error("applyGfx", e.message); }
   let q = false; const run = () => { q = false; fix(document.body); };
   new MutationObserver(() => { if (!q) { q = true; requestAnimationFrame(run); } }).observe(document.body, { childList: true, subtree: true, characterData: true });
   run();
+})();
+
+
+/* ===== v34: ride type choice ===== */
+function rmodes(){ return [["mix", "Aralash"], ["city", "Shahar ichida"], ["inter", "Shaharlararo"]]; }
+function rideModeRow(compact){
+  const cur = SAVE.rideMode || "mix";
+  const b = rmodes().map((m) => "<button class='gbtn' type='button' style='opacity:" + (cur === m[0] ? 1 : 0.45) + (compact ? ";flex:1;padding:7px 4px;font-size:12px;white-space:nowrap" : "") + "' data-rm='" + m[0] + "'>" + m[1] + "</button>").join("");
+  return "<div class='trow rm'" + (compact ? " style='grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 4px'" : "") + "><span style='font-size:" + (compact ? "12" : "14") + "px;opacity:.8;white-space:nowrap'>" + (compact ? "Buyurtma:" : "Buyurtma turi") + "</span><span style='display:flex;gap:5px;" + (compact ? "flex:1;" : "flex-wrap:wrap;justify-content:flex-end") + "'>" + b + "</span></div>" + (compact ? "" : "<p class='hint'>Aralash: ham shahar ichida, ham shaharlararo. Shahar ichida: faqat qisqa safarlar. Shaharlararo: uzoq safarlar, to'lov katta, smenaga vaqt qo'shiladi.</p>");
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest ? e.target.closest("[data-rm]") : null; if (!t) return; e.stopPropagation();
+  SAVE.rideMode = ["mix", "city", "inter"].includes(t.dataset.rm) ? t.dataset.rm : "mix"; persist();
+  try { renderMenu(MENU.view); } catch (x) { /* ignore */ }
+  toast("Buyurtma turi: " + (rmodes().find((m) => m[0] === SAVE.rideMode) || rmodes()[0])[1], "good");
+}, true);
+
+
+/* ===== v35: no sound in background ===== */
+(function(){
+  const off = () => { try { Snd.pause(); } catch (e) { /* ignore */ } }, on = () => { try { Snd.unpause(); } catch (e) { /* ignore */ } };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) off(); else on(); });
+  window.addEventListener("pagehide", off); window.addEventListener("pageshow", on);
+  window.addEventListener("blur", () => { if (document.hidden) off(); });
+  window.addEventListener("focus", () => { if (!document.hidden) on(); });
+  if (document.hidden) off();
 })();
 
 window.__taxi = { S, P, IN, start: startShift, newRide, camera, scene, GLBC, WX, update, setCar: buildPlayerCar, SAVE, SIGNALS, RADARS, exitNpcs, lightState, pickCar, paintMat, CH, startChallenge, submitScore, getRows: () => ROWS, chSpec, chPrepare, utcKey, getRide: () => ride, S, WX, POL, EV, COINS, RTYPES, tune, claimDaily, dailyInfo, checkAch, ACH, startChase: () => { POL.pending = true; }, resetExtra, updateExtra, getPlayer: () => player, renderer, scene, traffic: () => traffic, ride: () => ride, setQuality: (q) => { quality = q; applyQuality(); } };
