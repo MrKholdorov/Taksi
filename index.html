@@ -22,6 +22,10 @@
 #chatBox input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;padding:8px 10px;font-size:16px}
 #chatBox form button{border:0;border-radius:10px;background:#ffc82e;color:#241a00;font:800 13px Rubik,system-ui,sans-serif;padding:0 14px;cursor:pointer}
 </style><style>#pwaBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:62;display:none;padding:8px 16px;border-radius:999px;border:0;background:#ffc82e;color:#241a00;font:800 12px Rubik,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}#pwaTip{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:62;display:none;max-width:min(360px,80vw);padding:8px 12px;border-radius:12px;background:rgba(10,18,26,.94);color:#f4f1e8;font:600 12px/1.4 Rubik,system-ui,sans-serif;text-align:center}</style><style>
+.sdots{display:flex;gap:5px;justify-content:center;margin:2px 0 0}.sdots i{width:22px;height:8px;border-radius:2px;background:rgba(255,255,255,.14)}.sdots i.on{background:#e9b949}.sdots i.now{background:#1fb5ad;animation:mglow 1.6s infinite}.sdots i.big{height:11px;border:1px solid #c8344d}
+#offer .chs{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}#offer .chp{font:700 10px var(--f-body);letter-spacing:.04em;padding:2px 7px;border-radius:999px;background:rgba(31,181,173,.22);color:#7ff0e8}#offer .chp.hot{background:#c8344d;color:#fff}#offer .chp.bad{background:rgba(255,255,255,.12);color:#ffb3a6}
+.wk-tabs{display:flex;gap:6px;flex-wrap:wrap}.wk-tabs .gbtn{flex:1}.wk-row{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px dotted rgba(233,185,73,.3);font-size:13px}.wk-row b:last-child{margin-left:auto;color:#ffc82e}.wk-row.me{color:#ffc82e;font-weight:700}.wk-no{width:24px;opacity:.7}
+</style><style>
 #wheelRes{font-size:26px!important;text-align:center;min-height:56px!important}#wheelRes small{display:block;font:600 12px var(--f-body);color:#f4f1e8;opacity:.75;margin-top:3px}
 #wheelRes.pop{animation:whpop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes whpop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 @media (max-height:470px){#wheelRes{font-size:20px!important;min-height:44px!important;margin:6px 0 4px!important}}
@@ -2380,7 +2384,7 @@ function newRide0(){
       dest = pickDest(pickup, false);
     });
   } else {
-    pickup = pickPoint(110, 300, P);
+    pickup = surgePick() || pickPoint(110, 300, P);
     dest = SAVE.rideMode === "city" ? pickDestCity(pickup) : pickDest(pickup, S.left > 170);
   }
   let IC = null;
@@ -2470,7 +2474,7 @@ function updatePlayer(dt){
   const fuelOk = S.fuel > 0;
   let a = 0;
   if (fuelOk) a += ACC * P.throttle * (P.v < 0 ? 1 : 1 - P.v / VMAX);
-  if (P.brake > 0.02) { if (P.v > 0.25) a -= BRK * WX.grip * P.brake; else if (!IN.brLatch) a -= REVACC * P.brake * Math.max(0, 1 - (-P.v) / VREV); }
+  if (P.brake > 0.02) { if (P.v > 0.25) a -= BRK * (1 + 0.08 * upLv("brk")) * WX.grip * P.brake; else if (!IN.brLatch) a -= REVACC * P.brake * Math.max(0, 1 - (-P.v) / VREV); }
   let nv = P.v + a * dt;
   const dr = (1.0 + 0.0045 * nv * nv) * dt;
   if (Math.abs(nv) <= dr) nv = 0; else nv -= Math.sign(nv) * dr;
@@ -2485,7 +2489,7 @@ function updatePlayer(dt){
   P.x += Math.sin(P.yaw) * P.v * dt; P.z += Math.cos(P.yaw) * P.v * dt;
   P.spin += P.v * dt / 0.38;
   P.x = clamp(P.x, WBOX.x0, WBOX.x1); P.z = clamp(P.z, WBOX.z0, WBOX.z1);
-  if (fuelOk) S.fuel = Math.max(0, S.fuel - (0.15 + 0.8 * P.throttle) * (40 / CAR.tank) * CAR.burn * 0.7 * dt);
+  if (fuelOk) S.fuel = Math.max(0, S.fuel - (0.15 + 0.8 * P.throttle) * (40 / CAR.tank) * CAR.burn * 0.7 * (1 - 0.08 * upLv("tank")) * dt);
 }
 function collideBuildings(){
   let impact = 0; const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), ci = Math.floor(P.x / 32), cj = Math.floor(P.z / 32);
@@ -2626,7 +2630,7 @@ function startShift(){
   Snd.set($("sndToggle").checked); Snd.init(); Snd.resume();
   Object.assign(S, { mode: "playing", left: SHIFT, gross: 0, costs: 0, fuel: 100, rating: 4.5, rides: 0, tips: 0, crashes: 0, fines: 0, fuelCost: 0, streak: 0, rush: false, crashCool: 0, tow: 0, shake: 0, flash: 0, spawnT: 1.0, lowWarn: false, refuelAcc: 0,
     tipCount: 0, maxStreak: 0, far: 0, litersBought: 0, missionBonus: 0, fineCool: 0, refueling: false, honkT: 8, cakes: 0, coinsGot: 0, escapes: 0, types: {}, nightRides: 0, rainRides: 0, missions: pendingMissions.map((d) => ({ d, done: false })) });
-  killRide(); resetPlayer(); placeCity(); resetExtra(); respawnTraffic(16 + chTraffic()); bPick.g.visible = false; bDest.g.visible = false;
+  S.tCity = (CH.mode === "free" && SAVE.rideMode === "city") ? (SAVE.rideCity | 0) : -1; killRide(); resetPlayer(); placeCity(); resetExtra(); respawnTraffic(16 + chTraffic()); bPick.g.visible = false; bDest.g.visible = false;
   $("startOv").hidden = true; $("endOv").hidden = true; $("garageOv").hidden = true;
   toast("Smena boshlandi. Omad!", "good");
 }
@@ -2634,7 +2638,7 @@ const ng = (v) => (v > 0 ? "\u2212" : "") + fmt(v);
 function endShift(){
   flushRefuel(); endChase(); S.mode = "ended"; killRide(); bPick.g.visible = false; bDest.g.visible = false; P.v = 0; S.refueling = false;
   const net = S.gross - S.costs, stars = net >= PLAN * 1.5 ? 3 : net >= PLAN ? 2 : net >= PLAN * 0.5 ? 1 : 0;
-  const titles = ["Yana urinib ko'ring", "Yangi haydovchi", "Tajribali haydovchi", "Toshkent ustasi"];
+  weekRecord(net); const titles = ["Yana urinib ko'ring", "Yangi haydovchi", "Tajribali haydovchi", "Toshkent ustasi"];
   const planB = net >= PLAN ? 50000 : 0, done = S.missions.filter((m) => m.done);
   const payout = Math.max(0, net) + S.missionBonus + planB;
   chAfterShift(done);
@@ -2873,6 +2877,7 @@ function drawMini(){
   }
   strokeRiver(c, tx, 62 * sc);
   strokeRoads(c, tx, (E) => { const m = edgePt(E, E.len / 2); return Math.hypot(m.x - P.x, m.z - P.z) <= 190 + E.len / 2; }, { min: 1.6, sc: sc * 0.85, cas: 1.6 });
+  if (SURGE) { const a = tx(SURGE.x, SURGE.z); c.fillStyle = 'rgba(255,60,50,.22)'; c.strokeStyle = 'rgba(255,110,90,.95)'; c.lineWidth = 2; c.beginPath(); c.arc(a[0], a[1], SURGE.r * sc, 0, 6.283); c.fill(); c.stroke(); }
   if (ROUTE) { c.lineWidth = 5.5; c.strokeStyle = "rgba(0,0,0,.75)"; c.beginPath(); ROUTE.pts.forEach((q, i) => { const a = tx(q[0], q[1]); i ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1]); }); c.stroke(); c.lineWidth = 3.2; c.strokeStyle = "#ffd21f"; c.stroke(); }
   const mark = (x, z, draw) => { let p = tx(x, z); const dx = p[0] - MS / 2, dy = p[1] - MS / 2, d = Math.hypot(dx, dy), R = MS / 2 - 8; if (d > R) { p = [MS / 2 + dx / d * R, MS / 2 + dy / d * R]; } draw(p[0], p[1]); };
   if (window.CITYMAP) CITYMAP.lm.forEach((l) => { if (Math.hypot(l.x - P.x, l.z - P.z) > 260) return; mark(l.x, l.z, (x, y) => { c.fillStyle = "#ffb43a"; c.strokeStyle = "#241a00"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y - 6); c.lineTo(x + 6, y); c.lineTo(x, y + 6); c.lineTo(x - 6, y); c.closePath(); c.fill(); c.stroke(); c.fillStyle = "#241a00"; c.font = "800 7px Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText({ plaza: "*", tv: "T", mosque: "M", chorsu: "C", stadium: "S", registan: "R", kalon: "K" }[l.k], x, y + 0.5); }); });
@@ -2958,6 +2963,7 @@ function drawBig(){
   SPOS.forEach((q) => { const p = T(q.x, q.z); c.fillStyle = "#23a95d"; c.fillRect(p[0] - 5, p[1] - 5, 10, 10); c.fillStyle = "#fff"; c.font = "800 8px Arial"; c.fillText("B", p[0], p[1] + 0.5); });
   SIGNODES.forEach((n) => { const p = T(n.x, n.z); c.fillStyle = "#35ff80"; c.beginPath(); c.arc(p[0], p[1], 2.6, 0, 6.283); c.fill(); });
   RADARS.forEach((q) => { const p = T(q.x, q.z); c.fillStyle = "#ff4d4d"; c.fillRect(p[0] - 2.5, p[1] - 2.5, 5, 5); });
+  if (SURGE) { const a = T(SURGE.x, SURGE.z); c.fillStyle = "rgba(255,60,50,.25)"; c.strokeStyle = "rgba(255,110,90,.95)"; c.lineWidth = 2; c.beginPath(); c.arc(a[0], a[1], SURGE.r * sc, 0, 6.283); c.fill(); c.stroke(); c.fillStyle = "#ff8a70"; c.font = "800 12px Arial"; c.fillText("TALAB x" + SURGE.m, a[0] - 28, a[1] + 4); }
   if (S.mode === "playing" && ride) {
     const t = ride.phase === "pickup" ? ride.pickup : ride.dest, p = T(t.x, t.z); c.fillStyle = ride.phase === "pickup" ? "#2fd4e8" : "#ffc82e"; c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], 7, 0, 6.283); c.fill(); c.stroke();
   }
@@ -3256,8 +3262,9 @@ function updateChase(dt){
 /* ---------- tuning ---------- */
 const PAINTS = ["#f2b705", "#e9e6dc", "#c23b32", "#2a2f36", "#27508a", "#2e7d4f", "#7a3fa0", "#e8782a"];
 const NEONS = [["#35e0ff", "Moviy"], ["#ff3ba8", "Pushti"], ["#7dff3b", "Yashil"]];
-const UPCOST = { eng: [150000, 350000, 700000], tire: [100000, 250000, 500000] };
+const UPCOST = { eng: [150000, 350000, 700000], tire: [100000, 250000, 500000], brk: [80000, 180000, 350000], tank: [60000, 150000, 300000] };
 function decoratePlayer(root, m){
+  addSpoiler(root, m);
   if (!SAVE.neon) return null;
   const tex = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.55, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
   const pg = new THREE.PlaneGeometry(m.W + 2.2, m.L + 2.2); pg.rotateX(-Math.PI / 2);
@@ -3266,12 +3273,13 @@ function decoratePlayer(root, m){
 }
 function tuneHtml(){
   const id = SAVE.car, m = MODELS[id], bankOk = (c) => (SAVE.bank >= c ? "" : " no");
-  let h = "<div class='grow tune'><div class='gh'><b>Tuning: " + m.name + "</b><span>Rang, dvigatel, shina, neon</span></div>";
+  let h = "<div class='grow tune'><div class='gh'><b>Tuning: " + m.name + "</b><span>Rang, dvigatel, shina, tormoz, spoyler, neon</span></div>";
   h += "<div class='swr'>" + PAINTS.map((c) => "<button type='button' class='sw" + (paintOf(id).toLowerCase() === c ? " on" : "") + "' style='background:" + c + "' data-tune='paint:" + c + "' aria-label='Rang " + c + "'></button>").join("") + "</div><p class='hint'>Rang almashtirish: 20 000 so'm</p>";
-  [["eng", "Dvigatel"], ["tire", "Shinalar"]].forEach(([k, name]) => {
+  [["eng", "Dvigatel"], ["tire", "Shinalar"], ["brk", "Tormoz"], ["tank", "Yoqilg'i tejash"]].forEach(([k, name]) => {
     const lv = upLv(k), maxed = lv >= 3;
     h += "<div class='trow'><span>" + name + " <em>" + "★".repeat(lv) + "☆".repeat(3 - lv) + "</em></span>" + (maxed ? "<button class='gbtn on' type='button' disabled>Maks</button>" : "<button class='gbtn" + bankOk(UPCOST[k][lv]) + "' type='button' data-tune='up:" + k + "'>" + fmt(UPCOST[k][lv]) + "</button>") + "</div>";
   });
+  h += "<div class='trow'><span>Spoyler</span>" + (SAVE.spoiler ? "<button class='gbtn" + (SAVE.spOn ? " on" : "") + "' type='button' data-tune='spon'>" + (SAVE.spOn ? "Yoqilgan" : "O'chiq") + "</button>" : "<button class='gbtn" + bankOk(90000) + "' type='button' data-tune='spbuy'>" + fmt(90000) + "</button>") + "</div>";
   h += "<div class='trow'><span>Neon yoritgich</span>" + (SAVE.neonOwn ? "<span class='swr'>" + NEONS.map((n) => "<button type='button' class='sw" + (SAVE.neon === n[0] ? " on" : "") + "' style='background:" + n[0] + "' data-tune='neon:" + n[0] + "' aria-label='" + n[1] + "'></button>").join("") + "<button type='button' class='sw off" + (!SAVE.neon ? " on" : "") + "' data-tune='neon:' aria-label='O\\'chirish'>×</button></span>" : "<button class='gbtn" + bankOk(120000) + "' type='button' data-tune='neonbuy'>120 000</button>") + "</div></div>";
   return h;
 }
@@ -3285,7 +3293,11 @@ function tune(cmd){
   } else if (cmd.indexOf("up:") === 0) {
     const k = cmd.slice(3), lv = upLv(k); if (lv >= 3) return; const cost = UPCOST[k][lv];
     if (SAVE.bank < cost) { toast("Pul yetmaydi: yana " + fmt(cost - SAVE.bank) + " so'm", "bad"); return; }
-    SAVE.bank -= cost; SAVE.up[k] = lv + 1; ok = true; toast((k === "eng" ? "Dvigatel" : "Shinalar") + " yaxshilandi", "good");
+    SAVE.bank -= cost; SAVE.up[k] = lv + 1; ok = true; toast(({ eng: "Dvigatel", tire: "Shinalar", brk: "Tormoz", tank: "Yoqilg'i tejash" })[k] + " yaxshilandi", "good");
+  } else if (cmd === "spbuy") {
+    if (SAVE.bank < 90000) { toast("Pul yetmaydi", "bad"); return; }
+    SAVE.bank -= 90000; SAVE.spoiler = 1; SAVE.spOn = 1; ok = true;
+  } else if (cmd === "spon") { SAVE.spOn = SAVE.spOn ? 0 : 1; ok = true;
   } else if (cmd === "neonbuy") {
     if (SAVE.bank < 120000) { toast("Pul yetmaydi", "bad"); return; }
     SAVE.bank -= 120000; SAVE.neonOwn = true; SAVE.neon = NEONS[0][0]; ok = true;
@@ -3317,7 +3329,7 @@ const dayKey = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDa
 function dailyInfo(){
   const now = new Date(), k = dayKey(now); if (SAVE.lastDay === k) return { can: false, streak: SAVE.dayStreak || 1 };
   const y = dayKey(new Date(now.getTime() - 864e5)), streak = SAVE.lastDay === y ? (SAVE.dayStreak || 0) + 1 : 1;
-  return { can: true, streak, amount: 15000 * Math.min(streak, 7) };
+  return { can: true, streak, amount: 15000 * Math.min(streak, 7) + (streak % 7 === 0 ? 100000 : 0) };
 }
 function claimDaily(){
   const d = dailyInfo(); if (!d.can) return;
@@ -3331,7 +3343,7 @@ function recordTop(net){
 function startExtraHtml(){
   CH.mode = "free";
   const d = dailyInfo(), done = ACH.filter((a) => SAVE.ach[a.id]).length;
-  let h = "<div class='daily'>" + (d.can ? "<span>Kunlik sovg'a · " + d.streak + "-kun</span><button class='gbtn' type='button' data-daily='1'>+" + fmt(d.amount) + "</button>" : "<span>Kunlik sovg'a olindi · ketma-ket " + d.streak + " kun</span><b>ertaga yana</b>") + "</div>";
+  let h = "<div class='daily'>" + (d.can ? "<span>Kunlik sovg'a · " + d.streak + "-kun</span><button class='gbtn' type='button' data-daily='1'>+" + fmt(d.amount) + "</button>" : "<span>Kunlik sovg'a olindi · ketma-ket " + d.streak + " kun</span><b>ertaga yana</b>") + "</div>" + streakDots(d);
   if (SAVE.top.length) h += "<div class='mlist'><span class='lbl'>Eng yaxshi smenalar</span>" + SAVE.top.map((e, i) => "<div class='mrow2'><span>" + (i + 1) + ". " + e.car + " · " + e.d + "</span><b>" + fmt(e.net) + "</b></div>").join("") + "</div>";
   h += chStartHtml();
   h += "<div class='mlist'><span class='lbl'>Yutuqlar " + done + "/" + ACH.length + "</span><div class='ach'>" + ACH.map((a) => "<span class='ac" + (SAVE.ach[a.id] ? " on" : "") + "' title='" + a.d + "'>" + a.t + "</span>").join("") + "</div></div>";
@@ -3549,8 +3561,9 @@ function menuMain(){
   h += mbtn("ach", IC.ach, "Yutuqlar", doneN + " / " + ACH.length);
   h += mbtn("set", IC.set, "Sozlamalar", "Ism, ovoz, statistika");
   h += mbtn("orace", IC.race, "Onlayn poyga", "Do'stlar bilan jonli");
+  h += mbtn("week", IC.race, "Haftalik turnir", "Shahar reytingi va sovrin");
   h += "</nav></div><aside class='mn-r'>" + iconBtns() + "<div class='pf'><div class='prof'><div><span class='lbl'>Hamyon</span><b>" + fmt(SAVE.bank) + " so'm</b></div><div><span class='lbl'>Daraja " + lv.l + "</span><b class='t'>" + lvTitle(lv.l) + "</b></div></div><div class='xp'><i style='width:" + Math.round(lv.p * 100) + "%'></i></div>";
-  h += "<div class='daily'>" + (d.can ? "<span>Kunlik sovg'a · " + d.streak + "-kun</span><button class='gbtn pulse' type='button' data-daily='1'>+" + fmt(d.amount) + "</button>" : "<span>Kunlik sovg'a olindi · " + d.streak + " kun</span><b>ertaga yana</b>") + "</div>";
+  h += "<div class='daily'>" + (d.can ? "<span>Kunlik sovg'a · " + d.streak + "-kun</span><button class='gbtn pulse' type='button' data-daily='1'>+" + fmt(d.amount) + "</button>" : "<span>Kunlik sovg'a olindi · " + d.streak + " kun</span><b>ertaga yana</b>") + "</div>" + streakDots(d) + accRow();
   h += "<div class='mlist'><span class='lbl'>Bugungi missiyalar</span>" + pendingMissions.map((m) => "<div class='mrow2'><span>" + m.t + "</span><b>+" + fmt(m.rew) + "</b></div>").join("") + "</div>" + wheelCard() + "</div></aside></div>";
   return h;
 }
@@ -4120,21 +4133,28 @@ function offerize(){
   S.offers = (S.offers || 0) + 1;
   const d = Math.hypot(r.pickup.x - P.x, r.pickup.z - P.z), eta = Math.max(1, Math.round(d / 11 / 60 * 10) / 10);
   const el = OFFER.el, lbl = r.type && r.type.label ? r.type.label : (r.ic ? "Shaharlararo" : "Buyurtma");
+  let chips = "";
+  { let m = 1; const sm = surgeAt(r.pickup);
+    if (sm > 1) { m *= sm; chips += "<b class='chp hot'>TALAB x" + sm + "</b>"; }
+    const am = accMult(); if (am > 1) { m *= am; chips += "<b class='chp'>Premium +5%</b>"; } else if (am < 1) { m *= am; chips += "<b class='chp bad'>Past qabul -10%</b>"; }
+    const dm = dayMult(); if (dm > 1) { m *= dm; chips += "<b class='chp'>Seriya +" + Math.round((dm - 1) * 100) + "%</b>"; }
+    if (m !== 1) r.fare = Math.round(r.fare * m / 500) * 500; }
+  if (chips) chips = "<div class='chs'>" + chips + "</div>";
   el.innerHTML = "<div class='oh'><span>" + lbl + "</span><span id='ofT'>10 s</span></div><div class='fare'>" + fmt(r.fare) + " so'm</div>" +
-    "<div class='sub'>Safar ~" + (r.manh / 1000).toFixed(1) + " km · " + fmt(Math.round(r.fare / Math.max(0.3, r.manh / 1000) / 100) * 100) + " so'm/km</div>" +
+    chips + "<div class='sub'>Safar ~" + (r.manh / 1000).toFixed(1) + " km · " + fmt(Math.round(r.fare / Math.max(0.3, r.manh / 1000) / 100) * 100) + " so'm/km</div>" +
     "<div class='pt'><i></i><div>" + addrOf(r.pickup, false) + "<small>Mijoz " + (d < 1000 ? Math.round(d) + " m" : (d / 1000).toFixed(1) + " km") + " · ~" + eta + " daq</small></div><i class='d'></i><div>" + addrOf(r.dest, !!r.ic) + "<small>Manzil" + (r.ic ? " · " + r.ic.from + " → " + r.ic.to : "") + "</small></div></div>" +
-    "<div class='bar'><b id='ofB'></b></div><div class='bt'><button class='no' type='button' id='ofNo'>Rad etish</button><button class='ok' type='button' id='ofOk'>Qabul qilish</button></div><div class='pen'>Rad etsangiz yoki javob bermasangiz reyting biroz tushadi</div>";
+    "<div class='bar'><b id='ofB'></b></div><div class='bt'><button class='no' type='button' id='ofNo'>Rad etish</button><button class='ok' type='button' id='ofOk'>Qabul qilish</button></div><div class='pen'>Qabul foizi: " + Math.round(accRate() * 100) + "% · rad etish reyting va foizni tushiradi</div>";
   el.hidden = false; try { tEl.classList.remove("show"); } catch (e) { /* ignore */ }
   $("ofOk").onclick = () => offerAccept(); $("ofNo").onclick = () => offerDecline(false);
 }
 function clearOffer(){ if (!OFFER) return; try { scene.remove(OFFER.r.npc.g); } catch (e) { /* ignore */ } bPick.g.visible = false; OFFER.el.hidden = true; OFFER = null; }
 function offerAccept(){
-  if (!OFFER) return; const o = OFFER; OFFER = null; o.el.hidden = true; ride = o.r; S.acc = (S.acc || 0) + 1;
+  if (!OFFER) return; const o = OFFER; OFFER = null; o.el.hidden = true; ride = o.r; S.acc = (S.acc || 0) + 1; accPush(1);
   bPick.g.position.set(ride.pickup.x, 0, ride.pickup.z); bPick.g.visible = true; bDest.g.visible = false; Snd.door && Snd.door();
   toast("Qabul qilindi · yo'lovchini oling", "good");
 }
 function offerDecline(timeout){
-  if (!OFFER) return; clearOffer(); S.rating = Math.max(1, S.rating - (timeout ? 0.05 : 0.03)); S.spawnT = 1.6; S.streak = Math.max(0, S.streak);
+  if (!OFFER) return; clearOffer(); S.rating = Math.max(1, S.rating - (timeout ? 0.05 : 0.03)); accPush(0); S.spawnT = 1.6; S.streak = Math.max(0, S.streak);
   toast(timeout ? "Javob berilmadi · reyting −0.05" : "Rad etildi · reyting −0.03", "bad"); try { Snd.bad(); } catch (e) { /* ignore */ }
 }
 function offerTick(dt){
@@ -4145,7 +4165,126 @@ function offerTick(dt){
 }
 document.addEventListener("keydown", (e) => { if (!OFFER) return; if (e.key === "Enter") offerAccept(); else if (e.key === "Backspace" || e.key === "n" || e.key === "N") offerDecline(false); });
 
-window.__taxi = { offer: () => OFFER, offerAccept, offerDecline, placeCity, S, P, IN, start: startShift, newRide, camera, scene, GLBC, WX, update, setCar: buildPlayerCar, SAVE, SIGNALS, RADARS, exitNpcs, lightState, pickCar, paintMat, CH, startChallenge, submitScore, getRows: () => ROWS, chSpec, chPrepare, utcKey, getRide: () => ride, S, WX, POL, EV, COINS, RTYPES, tune, claimDaily, dailyInfo, checkAch, ACH, startChase: () => { POL.pending = true; }, resetExtra, updateExtra, getPlayer: () => player, renderer, scene, traffic: () => traffic, ride: () => ride, setQuality: (q) => { quality = q; applyQuality(); } };
+
+/* ===== v40: qabul foizi, talab, mijoz bahosi, seriya, haftalik turnir, tuning ===== */
+var SURGE = null, SURGE_CD = 25, SURGE_G = null;
+function accPush(v){ SAVE.accH = (SAVE.accH || []).concat([v]).slice(-20); persist(); }
+function accRate(){ const h = SAVE.accH || []; return h.length ? h.reduce((a, b) => a + b, 0) / h.length : 1; }
+function accMult(){ const n = (SAVE.accH || []).length; if (n < 5) return 1; const r = accRate(); return r >= 0.85 ? 1.05 : r < 0.6 ? 0.9 : 1; }
+function dayMult(){ return SAVE.lastDay === dayKey(new Date()) ? 1 + 0.02 * Math.min(SAVE.dayStreak || 1, 7) : 1; }
+function accRow(){
+  const n = (SAVE.accH || []).length, r = Math.round(accRate() * 100), st = n < 5 ? "yangi" : r >= 85 ? "Premium" : r < 60 ? "Past" : "Yaxshi", sn = SAVE.starN ? (SAVE.starSum / SAVE.starN).toFixed(1) : "—";
+  return "<div class='daily'><span>Qabul " + r + "% · Mijoz bahosi " + sn + " ★</span><b>" + st + "</b></div>";
+}
+function streakDots(d){
+  const n = d.streak, pos = ((n - 1) % 7) + 1; let h = "<div class='sdots' title='7 kunlik seriya'>";
+  for (let i = 1; i <= 7; i++) h += "<i class='" + (i === 7 ? "big " : "") + (d.can ? (i < pos ? "on" : i === pos ? "now" : "") : (i <= pos ? "on" : "")) + "'></i>";
+  return h + "</div>";
+}
+function surgeAt(p){ return SURGE && Math.hypot(p.x - SURGE.x, p.z - SURGE.z) < SURGE.r ? SURGE.m : 1; }
+function surgePick(){
+  if (!SURGE || Math.random() > 0.6) return null;
+  for (let t = 0; t < 12; t++) {
+    const p = pickPoint(0, SURGE.r * 0.9, SURGE), d = Math.hypot(p.x - P.x, p.z - P.z);
+    if (Math.hypot(p.x - SURGE.x, p.z - SURGE.z) < SURGE.r && d > 90 && d < 480) return p;
+  }
+  return null;
+}
+function surgeTick(dt){
+  if (S.mode !== "playing" || CH.mode !== "free") { if (SURGE) { SURGE = null; if (SURGE_G) SURGE_G.visible = false; } SURGE_CD = 25; return; }
+  if (!SURGE) {
+    SURGE_CD -= dt; if (SURGE_CD > 0) return;
+    const a = Math.random() * 6.283, d = 160 + Math.random() * 160, mm = [1.3, 1.5, 1.8][(Math.random() * 3) | 0];
+    SURGE = { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d, r: 190, m: mm, t: 80 };
+    if (!SURGE_G) {
+      SURGE_G = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.RingGeometry(180, 190, 48), new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, fog: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.25; SURGE_G.add(ring);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 110, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); col.position.y = 55; SURGE_G.add(col);
+      scene.add(SURGE_G);
+    }
+    SURGE_G.position.set(SURGE.x, 0, SURGE.z); SURGE_G.visible = true;
+    toast("Talab oshdi! Qizil zonada narx x" + SURGE.m, "good"); try { Snd.beep(); } catch (e) { /* ignore */ }
+    return;
+  }
+  SURGE.t -= dt; if (SURGE.t <= 0) { SURGE = null; SURGE_G.visible = false; SURGE_CD = 40 + Math.random() * 30; toast("Talab zonasi tugadi", ""); }
+}
+(function(){
+  const _u2 = updateRide; updateRide = function(dt){ surgeTick(dt); _u2(dt); };
+  const _bd = board; board = function(){ if (ride) { ride.cr0 = S.crashes; ride.fn0 = S.fines; } _bd(); };
+  const _dr = drop; drop = function(){ const r = ride; if (!r) { _dr(); return; } const st = starsFor(r); _dr(); if (!ride) custRate(st, r); };
+})();
+function starsFor(r){
+  const el = S.time - r.t0; let st = 5;
+  if (el > r.allowed) st--; if (el > r.allowed * 1.8) st--;
+  st -= Math.min(2, Math.max(0, S.crashes - (r.cr0 || 0)));
+  if (S.fines > (r.fn0 || 0)) st--;
+  if (r.upset) st--; if (r.damaged) st -= 2; if (r.vipFine) st--;
+  return Math.max(1, Math.min(5, st));
+}
+function custRate(st, r){
+  S.rating = Math.max(1, Math.min(5, S.rating + (st - 3.5) * 0.04));
+  SAVE.starSum = (SAVE.starSum || 0) + st; SAVE.starN = (SAVE.starN || 0) + 1; persist();
+  const pick = (a) => a[(Math.random() * a.length) | 0], crash = S.crashes > (r.cr0 || 0), late = (S.time - r.t0) > r.allowed;
+  const txt = st >= 5 ? pick(["Zo'r haydovchi!", "A'lo xizmat, rahmat!", "Besh yulduz arziydi!"]) : st === 4 ? pick(["Yaxshi, rahmat", "Yaxshi yetkazdingiz"]) : crash ? "Urilib ketdingiz!" : late ? "Kechikdingiz..." : st === 3 ? "Bo'ladi, lekin yaxshiroq bo'lardi" : pick(["Juda xavfli haydadingiz", "Boshqa chaqirmayman"]);
+  setTimeout(() => toast("Mijoz bahosi " + "★".repeat(st) + "☆".repeat(5 - st) + "  «" + txt + "»", st >= 4 ? "good" : "bad"), 900);
+}
+function addSpoiler(root, m){
+  if (!SAVE.spoiler || !SAVE.spOn) return;
+  const g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: 0x15181d }), h = (m.hy || 0.62) * 1.55 + 0.05;
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(m.W * 0.92, 0.05, 0.34), mat); wing.position.set(0, h, 0); g.add(wing);
+  [-1, 1].forEach((sd) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.1), mat); p.position.set(sd * m.W * 0.3, h - 0.1, 0); g.add(p); });
+  g.position.set(0, 0, -m.L * 0.47); root.add(g);
+}
+/* --- haftalik turnir --- */
+var WK = { city: 0, rows: null, prev: null, err: false };
+const WPRIZE = [150000, 80000, 40000];
+const weekId = () => Math.floor((Date.now() / 864e5 + 3) / 7);
+function weekLeft(){ const ms = (((weekId() + 1) * 7 - 3) * 864e5) - Date.now(), h = Math.max(0, Math.floor(ms / 36e5)); return Math.floor(h / 24) + " kun " + (h % 24) + " soat"; }
+function weekRecord(net){
+  if (CH.mode !== "free" || S.tCity == null || S.tCity < 0 || !(net > 0)) return;
+  const w = weekId(), c = S.tCity; if (!SAVE.wk || SAVE.wk.w !== w) SAVE.wk = { w, best: {} };
+  if (net > (SAVE.wk.best[c] || 0)) { SAVE.wk.best[c] = net; persist(); try { window.__weekReport && window.__weekReport(w, c, Math.min(3000000, net)); } catch (e) { /* ignore */ } }
+}
+function menuWeek(){
+  const w = weekId(), tabs = CITIES.map((c) => "<button class='gbtn' type='button' style='opacity:" + (WK.city === c.id ? 1 : 0.45) + "' data-wc='" + c.id + "'>" + c.name + "</button>").join("");
+  const mine = SAVE.wk && SAVE.wk.w === w ? (SAVE.wk.best[WK.city] || 0) : 0;
+  return sheet("Haftalik turnir", "<p class='hint'>«Shahar ichida» rejimida, tanlangan shaharda smena qiling. Hafta davomidagi eng yaxshi smenangiz (sof daromad) hisoblanadi. Hafta tugashiga: " + weekLeft() + ". Sovrin (keyingi haftada): 1-o'rin " + fmt(WPRIZE[0]) + ", 2-o'rin " + fmt(WPRIZE[1]) + ", 3-o'rin " + fmt(WPRIZE[2]) + " so'm.</p><div class='wk-tabs'>" + tabs + "</div><div class='mlist'><span class='lbl'>" + CITIES[WK.city].name + " · sizning eng yaxshi natijangiz: " + fmt(mine) + " so'm</span><div id='weekBoard'>Yuklanmoqda...</div></div><div id='weekClaim'></div>");
+}
+function weekPaint(){
+  const el = $("weekBoard"); if (!el || MENU.view !== "week") return;
+  if (!window.__weekFetch || !window.__AUTH) { el.innerHTML = "<p class='hint'>Onlayn reyting uchun veb-versiyada Google bilan kiring.</p>"; return; }
+  if (WK.err) { el.innerHTML = "<p class='hint'>Reytingni yuklab bo'lmadi.</p>"; return; }
+  if (!WK.rows) { el.textContent = "Yuklanmoqda..."; return; }
+  el.innerHTML = WK.rows.length ? WK.rows.map((r, i) => "<div class='wk-row" + (r.uid === window.__AUTH.id ? " me" : "") + "'><span class='wk-no'>" + (i + 1) + "</span><span>" + esc(r.name) + "</span><b>" + fmt(r.net) + "</b></div>").join("") : "<p class='hint'>Bu haftada hali natija yo'q. Birinchi bo'ling!</p>";
+  const cl = $("weekClaim"); if (cl) {
+    let h = ""; const w = weekId() - 1;
+    (WK.prev || []).forEach((rows, c) => { const i = rows.findIndex((r) => r.uid === window.__AUTH.id); if (i >= 0 && i < 3 && !(SAVE.wkClaimed || {})[w + "-" + c]) h += "<div class='daily'><span>" + CITIES[c].name + " · o'tgan hafta " + (i + 1) + "-o'rin</span><button class='gbtn pulse' type='button' data-wclaim='" + c + "'>+" + fmt(WPRIZE[i]) + "</button></div>"; });
+    cl.innerHTML = h;
+  }
+}
+function weekLoad(){
+  WK.rows = null; WK.err = false; weekPaint();
+  if (!window.__weekFetch || !window.__AUTH) return;
+  const w = weekId(), c = WK.city;
+  window.__weekFetch(w, c).then((r) => { if (WK.city === c) { WK.rows = r; weekPaint(); } }, () => { WK.err = true; weekPaint(); });
+  Promise.all(CITIES.map((ct) => window.__weekFetch(w - 1, ct.id).then((r) => r.slice(0, 3), () => []))).then((p) => { WK.prev = p; weekPaint(); });
+}
+(function(){
+  const _rm = renderMenu;
+  renderMenu = function(view){
+    if (view === "week") { MENU.view = "week"; CH.mode = "free"; const ov = $("startOv"); if (!ov) return; ov.innerHTML = menuWeek(); ov.scrollTop = 0; weekLoad(); return; }
+    _rm(view);
+  };
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest ? e.target.closest("[data-wc],[data-wclaim]") : null; if (!t) return; e.stopPropagation();
+    if (t.dataset.wc !== undefined) { WK.city = +t.dataset.wc | 0; renderMenu("week"); return; }
+    const c = +t.dataset.wclaim | 0, w = weekId() - 1, rows = (WK.prev || [])[c] || [], i = rows.findIndex((r) => window.__AUTH && r.uid === window.__AUTH.id);
+    SAVE.wkClaimed = SAVE.wkClaimed || {}; if (i < 0 || i > 2 || SAVE.wkClaimed[w + "-" + c]) return;
+    SAVE.wkClaimed[w + "-" + c] = 1; SAVE.bank += WPRIZE[i]; persist(); try { Snd.coin(); } catch (x) { /* ignore */ } toast("Sovrin: +" + fmt(WPRIZE[i]) + " so'm", "good"); weekPaint();
+  }, true);
+})();
+
+window.__taxi = { surge: () => SURGE, starsFor, weekLoad, WK, forceSurge: () => { SURGE_CD = 0; }, offer: () => OFFER, offerAccept, offerDecline, placeCity, S, P, IN, start: startShift, newRide, camera, scene, GLBC, WX, update, setCar: buildPlayerCar, SAVE, SIGNALS, RADARS, exitNpcs, lightState, pickCar, paintMat, CH, startChallenge, submitScore, getRows: () => ROWS, chSpec, chPrepare, utcKey, getRide: () => ride, S, WX, POL, EV, COINS, RTYPES, tune, claimDaily, dailyInfo, checkAch, ACH, startChase: () => { POL.pending = true; }, resetExtra, updateExtra, getPlayer: () => player, renderer, scene, traffic: () => traffic, ride: () => ride, setQuality: (q) => { quality = q; applyQuality(); } };
 requestAnimationFrame(loop);
 })();
 </script>
@@ -4260,6 +4399,17 @@ window.__raceReport = function (per, pts, win) {
       }).then(function () {}, function () {});
     } catch (e) {}
   });
+};
+</script><script>
+window.__weekFetch = function (w, c) { return window.__SB.from("weekly_city").select("uid,name,net").eq("week", w).eq("city", c).order("net", { ascending: false }).limit(10).then(function (r) { if (r.error) throw r.error; return r.data || []; }); };
+window.__weekReport = function (w, c, net) {
+  if (!window.__AUTH || !window.__SB) return;
+  try {
+    window.__SB.from("weekly_city").select("net").eq("uid", window.__AUTH.id).eq("week", w).eq("city", c).limit(1).then(function (r) {
+      var o = r.data && r.data[0]; if (o && (o.net | 0) >= net) return;
+      return window.__SB.from("weekly_city").upsert({ uid: window.__AUTH.id, week: w, city: c, name: String(window.__AUTH.name || "Haydovchi").slice(0, 14), net: Math.max(0, Math.min(3000000, net | 0)), updated_at: new Date().toISOString() }, { onConflict: "week,city,uid" });
+    }).then(function () {}, function () {});
+  } catch (e) {}
 };
 </script><script>
 (function(){
