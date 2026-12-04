@@ -22,6 +22,14 @@
 #chatBox input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;padding:8px 10px;font-size:16px}
 #chatBox form button{border:0;border-radius:10px;background:#ffc82e;color:#241a00;font:800 13px Rubik,system-ui,sans-serif;padding:0 14px;cursor:pointer}
 </style><style>#pwaBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:62;display:none;padding:8px 16px;border-radius:999px;border:0;background:#ffc82e;color:#241a00;font:800 12px Rubik,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}#pwaTip{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:62;display:none;max-width:min(360px,80vw);padding:8px 12px;border-radius:12px;background:rgba(10,18,26,.94);color:#f4f1e8;font:600 12px/1.4 Rubik,system-ui,sans-serif;text-align:center}</style><style>
+#talk{position:absolute;left:max(12px,env(safe-area-inset-left));top:84px;width:min(300px,44vw);z-index:7;background:linear-gradient(180deg,rgba(20,42,92,.97),rgba(13,31,69,.97));border:1px solid #e9b949;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 0 0 3px rgba(13,31,69,.95),inset 0 0 0 4px rgba(233,185,73,.28);padding:10px 12px;color:#f4f1e8;font-family:var(--f-body);animation:offin .22s ease-out}
+#talk .tn{font:700 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:#7ff0e8}#talk .tq{font:500 13.5px/1.3 var(--f-body);margin:3px 0 8px}
+#talk button{display:block;width:100%;text-align:left;margin-top:5px;min-height:38px;padding:7px 10px;border-radius:10px;border:1px solid rgba(233,185,73,.4);background:linear-gradient(180deg,#1f3d80,#10234f);color:#fff;font:600 12.5px var(--f-body);cursor:pointer;touch-action:manipulation}
+#talk button i{font-style:normal;color:#ffd24a;margin-right:6px;font-weight:800}#talk .tb{height:4px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:8px}#talk .tb b{display:block;height:100%;background:#ffc82e;width:100%}
+@media (max-height:470px){#talk{top:70px;padding:8px 10px}#talk .tq{font-size:12.5px;margin-bottom:4px}#talk button{min-height:34px;padding:5px 9px;margin-top:4px}}
+.fl-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);margin-top:6px}.fl-row b{font:800 14px var(--f-display)}.fl-row small{opacity:.7;font-size:11.5px}.fl-row .gbtn{grid-row:1/3;grid-column:2}
+.lnk{width:100%;padding:9px 12px;font:600 12px var(--f-body);color:#bff7f2;background:rgba(5,12,32,.7);border:1px solid rgba(233,185,73,.4);border-radius:10px}
+</style><style>
 /* ===== v42 premium ichki sahifalar ===== */
 .overlay.menu:has(.sheet){-webkit-backdrop-filter:blur(7px) brightness(.62);backdrop-filter:blur(7px) brightness(.62)}
 #garageOv:not([hidden]){-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
@@ -478,6 +486,7 @@ body{margin:0;background:#0a1418;color:var(--ink);font-family:var(--f-body);over
   <div class="polbar" id="polbar" hidden></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div id="offer" hidden></div>
+  <div id="talk" hidden></div>
 
   <div class="overlay menu" id="startOv"></div>
   <input type="checkbox" id="sndToggle" checked hidden>
@@ -3616,6 +3625,8 @@ function menuMain(){
   h += mbtn("set", IC.set, "Sozlamalar", "Ism, ovoz, statistika");
   h += mbtn("orace", IC.race, "Onlayn poyga", "Do'stlar bilan jonli");
   h += mbtn("week", IC.race, "Haftalik turnir", "Shahar reytingi va sovrin");
+  h += mbtn("fleet", IC.car, "Avtopark", "Ijaradan daromad", "", rentBadge());
+  h += mbtn("clan", IC.race, "Klan va do'stlar", "Guruh reytingi, taklif", "", SAVE.refPend ? "+" + SAVE.refPend : "");
   h += "</nav></div><aside class='mn-r'>" + iconBtns() + "<div class='pf'><div class='prof'><div><span class='lbl'>Hamyon</span><b>" + fmt(SAVE.bank) + " so'm</b></div><div><span class='lbl'>Daraja " + lv.l + "</span><b class='t'>" + lvTitle(lv.l) + "</b></div></div><div class='xp'><i style='width:" + Math.round(lv.p * 100) + "%'></i></div>";
   h += "<div class='daily'>" + (d.can ? "<span>Kunlik sovg'a · " + d.streak + "-kun</span><button class='gbtn pulse' type='button' data-daily='1'>+" + fmt(d.amount) + "</button>" : "<span>Kunlik sovg'a olindi · " + d.streak + " kun</span><b>ertaga yana</b>") + "</div>" + streakDots(d) + accRow();
   h += "<div class='mlist'><span class='lbl'>Bugungi missiyalar</span>" + pendingMissions.map((m) => "<div class='mrow2'><span>" + m.t + "</span><b>+" + fmt(m.rew) + "</b></div>").join("") + "</div>" + wheelCard() + "</div></aside></div>";
@@ -4272,7 +4283,7 @@ function starsFor(r){
   if (el > r.allowed) st--; if (el > r.allowed * 1.8) st--;
   st -= Math.min(2, Math.max(0, S.crashes - (r.cr0 || 0)));
   if (S.fines > (r.fn0 || 0)) st--;
-  if (r.upset) st--; if (r.damaged) st -= 2; if (r.vipFine) st--;
+  if (r.upset) st--; if (r.damaged) st -= 2; if (r.vipFine) st--; st += (r.stAdj || 0);
   return Math.max(1, Math.min(5, st));
 }
 function custRate(st, r){
@@ -4388,6 +4399,148 @@ var GM = { kind: "set", col: "earned" };
     else if (a === "snd") { const c = $("sndToggle"); c.checked = !c.checked; Snd.set(c.checked); paintSet(); }
     else if (a === "fs") { $("fsBtn").click(); show(false); }
   });
+})();
+
+
+/* ===== v43: suhbat, avtopark, klan, taklif ===== */
+var TALKS = [
+  ["Bugun kayfiyatim a'lo, nimalar yangilik?", "Uf, bugun juda charchadim...", ["Gaplashib ketamiz", "Jim haydayman", "Musiqa qo'yaman"]],
+  ["Havo dim, gaplashib ketsak yaxshi bo'lardi.", "Boshim og'riyapti, tinchroq bo'lsa...", ["Hazil aytaman", "Oynani yopaman, tinch", "Konditsionerni yoqaman"]],
+  ["Shaharda yangi joylar ochilibdi, ko'rdingizmi?", "Telefonda gaplashishim kerak, bezovta qilmang.", ["Yangiliklarni aytaman", "Tinch bo'ladi", "Yo'lga e'tibor beraman"]],
+  ["Bolaligim shu ko'chalarda o'tgan, eslab ketdim.", "Ertaga imtihonim bor, tashvishdaman...", ["Hikoyangizni tinglayman", "Omad tilab, jim bo'laman", "Sekinroq yuraman"]],
+  ["Siz doim shunday xushmuomalamisiz?", "Iltimos, bugun ko'p gapirmang.", ["Mijozlar yaxshi bo'lsa, ha!", "Xo'p, tinch yuramiz", "Mayli, yo'lga qarayman"]]
+];
+var TALK = null;
+function closeTalk(){ if (!TALK) return; clearInterval(TALK.iv); $("talk").hidden = true; TALK = null; }
+function openTalk(){
+  if (S.mode !== "playing" || !ride || ride.phase !== "dropoff" || ride.talked || OFFER) return;
+  if (Math.random() > 0.7) return;
+  ride.talked = 1;
+  const id = ride.type ? ride.type.id : "oddiy", chatP = id === "turist" || id === "mast" ? 0.8 : id === "vip" || id === "shosh" ? 0.25 : 0.5;
+  const mood = Math.random() < chatP ? "chat" : "quiet", t = TALKS[(Math.random() * TALKS.length) | 0], el = $("talk");
+  TALK = { mood, t0: performance.now(), r: ride };
+  const nm = ride.story ? ride.story.name : "Mijoz", kinds = ["friendly", "quiet", "neutral"];
+  el.innerHTML = "<div class='tn'>" + esc(nm) + "</div><div class='tq'>«" + esc(mood === "chat" ? t[0] : t[1]) + "»</div>" +
+    t[2].map((l, i) => "<button type='button' data-tk='" + kinds[i] + "'><i>" + (i + 1) + "</i>" + esc(l) + "</button>").join("") + "<div class='tb'><b id='tkB'></b></div>";
+  el.hidden = false;
+  TALK.iv = setInterval(() => { if (!TALK) return; const f = 1 - (performance.now() - TALK.t0) / 8000, b = $("tkB"); if (b) b.style.width = Math.max(0, f * 100) + "%"; if (f <= 0) closeTalk(); }, 120);
+}
+function talkPick(kind){
+  if (!TALK) return; const r = TALK.r, mood = TALK.mood; closeTalk(); if (ride !== r) return;
+  let m = 1, st = 0, rep, ok = false;
+  if (kind === "neutral") { m = 1.03; rep = "Rahmat."; }
+  else if ((kind === "friendly" && mood === "chat") || (kind === "quiet" && mood === "quiet")) { m = 1.12; st = 1; ok = true; rep = kind === "friendly" ? "Zo'r suhbat bo'ldi!" : "Rahmat, aynan shu kerak edi."; }
+  else if (kind === "friendly") { m = 0.97; st = -1; rep = "Hozir gaplashgim yo'q edi..."; }
+  else { m = 0.98; st = 0; rep = "Hm... jim ekansiz."; }
+  r.cm = (r.cm || 1) * m; r.stAdj = (r.stAdj || 0) + st;
+  try { showBubble(r.story, rep); } catch (e) { /* ignore */ }
+  toast(ok ? "Mijoz xursand: narx +12%" : st < 0 ? "Mijoz norozi: baho tushishi mumkin" : "Suhbat tugadi", ok ? "good" : st < 0 ? "bad" : "");
+}
+document.addEventListener("click", (e) => { const b = e.target.closest ? e.target.closest("[data-tk]") : null; if (b) { e.stopPropagation(); talkPick(b.dataset.tk); } }, true);
+document.addEventListener("keydown", (e) => { if (!TALK) return; const k = { "1": "friendly", "2": "quiet", "3": "neutral" }[e.key]; if (k) talkPick(k); });
+(function(){
+  const _b = board; board = function(){ _b(); setTimeout(openTalk, 1500); };
+  const _k = killRide; killRide = function(){ closeTalk(); _k(); };
+  const _d = drop; drop = function(){ if (ride) { closeTalk(); if (ride.cm && ride.cm !== 1) ride.fare = Math.round(ride.fare * ride.cm / 500) * 500; } _d(); };
+})();
+/* --- avtopark --- */
+var RENT_CAP_H = 12;
+function rentRate(id){ return Math.round((MODELS[id].price || 0) * 0.012 / 100) * 100; }
+function rentAcc(id){ const t = SAVE.rent && SAVE.rent[id]; if (!t) return 0; return Math.floor(Math.min(RENT_CAP_H, (Date.now() - t) / 36e5) * rentRate(id) * 0.9); }
+function rentTotal(){ return Object.keys(SAVE.rent || {}).reduce((a, id) => a + (MODELS[id] ? rentAcc(id) : 0), 0); }
+function rentBadge(){ const t = rentTotal(); return t >= 1000 ? "+" + Math.round(t / 1000) + "k" : ""; }
+function rentSync(){ if (SAVE.rent && SAVE.rent[SAVE.car]) { SAVE.bank += rentAcc(SAVE.car); delete SAVE.rent[SAVE.car]; persist(); } }
+function menuFleet(){
+  rentSync();
+  const cars = SAVE.owned.filter((id) => MODELS[id] && (MODELS[id].price || 0) > 0);
+  let h = "<p class='hint'>Haydamayotgan mashinangizni ijaraga bering: har soat daromad keladi (12 soatgacha to'planadi, 10% xizmat haqi ushlanadi). Mashinani tanlasangiz, ijara to'xtaydi va pul hamyonga o'tadi.</p>";
+  if (!cars.length) h += "<p class='hint'>Hali ijaraga beradigan mashinangiz yo'q. Garajdan Nexia yoki boshqa mashina sotib oling.</p>";
+  cars.forEach((id) => {
+    const on = !!(SAVE.rent && SAVE.rent[id]), cur = id === SAVE.car, a = rentAcc(id);
+    h += "<div class='fl-row'><b>" + esc(MODELS[id].name) + "</b>" + (cur ? "<button class='gbtn no' type='button' disabled>Haydayapsiz</button>" : on ? "<button class='gbtn' type='button' data-rent='claim:" + id + "'>Olish +" + fmt(a) + "</button>" : "<button class='gbtn' type='button' data-rent='on:" + id + "'>Ijaraga berish</button>") +
+      "<small>" + fmt(Math.round(rentRate(id) * 0.9)) + " so'm/soat" + (on ? " · yig'ilgan " + fmt(a) : "") + "</small></div>";
+  });
+  const tot = rentTotal();
+  if (tot > 0) h += "<button class='btn' type='button' data-rent='all' style='margin-top:6px'>Hammasini olish +" + fmt(tot) + "</button>";
+  return sheet("Avtopark", h);
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest ? e.target.closest("[data-rent]") : null; if (!t) return; e.stopPropagation();
+  const [a, id] = t.dataset.rent.split(":"); SAVE.rent = SAVE.rent || {};
+  if (a === "on" && MODELS[id] && SAVE.owned.includes(id) && id !== SAVE.car) { SAVE.rent[id] = Date.now(); toast(MODELS[id].name + " ijaraga berildi", "good"); }
+  else if (a === "claim" && SAVE.rent[id]) { const v = rentAcc(id); SAVE.bank += v; SAVE.rent[id] = Date.now(); toast("+" + fmt(v) + " so'm", "good"); try { Snd.coin(); } catch (x) { /* ignore */ } }
+  else if (a === "all") { let v = 0; Object.keys(SAVE.rent).forEach((k) => { if (MODELS[k]) { v += rentAcc(k); SAVE.rent[k] = Date.now(); } }); SAVE.bank += v; toast("+" + fmt(v) + " so'm", "good"); try { Snd.coin(); } catch (x) { /* ignore */ } }
+  persist(); renderMenu("fleet");
+}, true);
+/* --- klan va taklif --- */
+var CLN = { mine: undefined, top: null, recent: null, mem: null, refN: null, err: "" };
+function clanOn(){ return !!(window.__clan && window.__AUTH); }
+function refLink(){ return location.origin + "/?ref=" + (window.__AUTH ? window.__AUTH.id : ""); }
+function menuClan(){
+  if (!clanOn()) return sheet("Klan va do'stlar", "<p class='hint'>Klan va taklif faqat veb-versiyada, Google bilan kirganda ishlaydi.</p>");
+  return sheet("Klan va do'stlar", "<div class='mlist'><span class='lbl'>Do'stni taklif qiling</span><p class='hint'>Do'stingiz sizning havolangiz orqali kirsa, ikkalangizga ham +100 000 so'm (eng ko'pi bilan 20 ta do'st uchun).</p><input class='lnk' id='refLnk' readonly value='" + esc(refLink()) + "'><div class='row2' style='margin-top:6px'><button class='gbtn' type='button' data-cl='share'>Ulashish</button><span id='refInfo' class='hint'>...</span></div></div><div class='mlist' id='clanBox'>Yuklanmoqda...</div>");
+}
+function clanLoad(){
+  const w = weekId(); CLN.err = "";
+  Promise.all([window.__clan.mine(), window.__clan.top(w), window.__clan.recent(), window.__ref.count()]).then(async (r) => {
+    CLN.mine = r[0]; CLN.top = r[1]; CLN.recent = r[2]; CLN.refN = r[3];
+    SAVE.refPend = Math.max(0, Math.min(20, CLN.refN) - (SAVE.refClaimed || 0)); persist();
+    CLN.mem = CLN.mine ? await window.__clan.members(CLN.mine.id, w) : null; clanPaint();
+  }).catch(() => { CLN.err = "Yuklab bo'lmadi"; clanPaint(); });
+}
+function clanPaint(){
+  const box = $("clanBox"); if (!box || MENU.view !== "clan") return;
+  const ri = $("refInfo"); if (ri && CLN.refN != null) { const k = Math.max(0, Math.min(20, CLN.refN) - (SAVE.refClaimed || 0)); ri.innerHTML = "Taklif qilinganlar: " + CLN.refN + (k > 0 ? " · <button class='gbtn pulse' type='button' data-cl='refclaim'>+" + fmt(k * 100000) + " olish</button>" : ""); }
+  if (CLN.err) { box.innerHTML = "<p class='hint'>" + CLN.err + "</p>"; return; }
+  let h = "";
+  if (CLN.mine) {
+    h += "<span class='lbl'>Klaningiz: " + esc(CLN.mine.name) + "</span>";
+    h += (CLN.mem || []).map((m, i) => "<div class='wk-row" + (m.uid === window.__AUTH.id ? " me" : "") + "'><span class='wk-no'>" + (i + 1) + "</span><span>" + esc(m.name) + "</span><b>" + fmt(m.earned) + "</b></div>").join("") || "<p class='hint'>A'zolar yo'q</p>";
+    h += "<button class='gbtn no' type='button' data-cl='leave' style='margin-top:8px'>Klandan chiqish</button>";
+  } else {
+    h += "<span class='lbl'>Klan yarating</span><div class='row2'><input class='share' id='clName' maxlength='14' placeholder='Klan nomi (3-14 belgi)' autocomplete='off'><button class='gbtn' type='button' data-cl='create'>Yaratish</button></div>";
+  }
+  h += "<span class='lbl' style='margin-top:10px'>Haftalik klanlar reytingi</span>";
+  const tops = CLN.top || [];
+  h += tops.length ? tops.map((c, i) => "<div class='wk-row" + (CLN.mine && CLN.mine.id === c.clan_id ? " me" : "") + "'><span class='wk-no'>" + (i + 1) + "</span><span>" + esc(c.name) + " <small style='opacity:.6'>" + c.members + " a'zo</small></span>" + (CLN.mine ? "" : "<button class='gbtn' type='button' data-cl='join:" + c.clan_id + "' style='margin-left:auto'>Qo'shilish</button>") + "<b>" + fmt(c.earned) + "</b></div>").join("") : "<p class='hint'>Bu haftada hali klan natijasi yo'q.</p>";
+  if (!CLN.mine) { const ids = new Set(tops.map((c) => c.clan_id)), rc = (CLN.recent || []).filter((c) => !ids.has(c.id)); if (rc.length) { h += "<span class='lbl' style='margin-top:10px'>Yangi klanlar</span>" + rc.map((c) => "<div class='wk-row'><span>" + esc(c.name) + "</span><button class='gbtn' type='button' data-cl='join:" + c.id + "' style='margin-left:auto'>Qo'shilish</button></div>").join(""); } }
+  box.innerHTML = h;
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest ? e.target.closest("[data-cl]") : null; if (!t) return; e.stopPropagation();
+  const [a, id] = t.dataset.cl.split(":"), done = (m) => { if (m) toast(m, "good"); clanLoad(); };
+  if (a === "share") {
+    const u = refLink(), txt = "Taksi Smenasi 3D o'yiniga kiring, ikkalamiz +100 000 so'm olamiz! " + u;
+    if (navigator.share) navigator.share({ title: "Taksi Smenasi 3D", text: txt, url: u }).catch(() => {});
+    else { const i = $("refLnk"); try { navigator.clipboard.writeText(u).then(() => toast("Havola nusxalandi", "good")); } catch (x) { /* ignore */ } if (i) { i.focus(); i.select(); } }
+  } else if (a === "refclaim") {
+    const k = Math.max(0, Math.min(20, CLN.refN | 0) - (SAVE.refClaimed || 0)); if (!k) return;
+    SAVE.refClaimed = (SAVE.refClaimed || 0) + k; SAVE.bank += k * 100000; SAVE.refPend = 0; persist(); try { Snd.coin(); } catch (x) { /* ignore */ } done("Taklif bonusi: +" + fmt(k * 100000) + " so'm");
+  } else if (a === "create") {
+    const v = ($("clName").value || "").trim(); if (v.length < 3) { toast("Klan nomi kamida 3 belgi", "bad"); return; }
+    window.__clan.create(v).then(() => done("Klan yaratildi")).catch(() => toast("Bu nom band yoki xatolik", "bad"));
+  } else if (a === "join") { window.__clan.join(id).then(() => done("Klanga qo'shildingiz")).catch(() => toast("Klan to'lgan yoki xatolik", "bad")); }
+  else if (a === "leave") { window.__clan.leave().then(() => done("Klandan chiqdingiz")).catch(() => toast("Xatolik", "bad")); }
+}, true);
+window.__authReady = function(a){
+  try {
+    const ref = localStorage.getItem("taksi_ref");
+    if (a && ref && ref !== a.id && !SAVE.refDone && window.__ref) {
+      SAVE.refDone = 1; persist();
+      window.__ref.join(ref).then((ok) => { if (ok) { SAVE.bank += 100000; persist(); toast("Taklif bonusi: +100 000 so'm", "good"); } }).catch(() => {});
+    }
+    if (a && window.__ref) window.__ref.count().then((n) => { SAVE.refPend = Math.max(0, Math.min(20, n) - (SAVE.refClaimed || 0)); persist(); }).catch(() => {});
+  } catch (e) { /* ignore */ }
+};
+if (window.__AUTH) window.__authReady(window.__AUTH);
+(function(){
+  const _rm = renderMenu;
+  renderMenu = function(view){
+    if (view === "fleet") { MENU.view = "fleet"; CH.mode = "free"; const ov = $("startOv"); if (ov) { ov.innerHTML = menuFleet(); ov.scrollTop = 0; } return; }
+    if (view === "clan") { MENU.view = "clan"; CH.mode = "free"; const ov = $("startOv"); if (!ov) return; ov.innerHTML = menuClan(); ov.scrollTop = 0; if (clanOn()) clanLoad(); return; }
+    _rm(view);
+    if (view === "main" || !view) { if (!window.__noteOnce) { window.__noteOnce = 1; setTimeout(() => { const n = []; if (dailyInfo().can) n.push("kunlik sovg'a"); if (rentTotal() >= 5000) n.push("ijara daromadi"); if (SAVE.refPend) n.push("taklif bonusi"); if (n.length && MENU.view === "main") toast("Sizni kutmoqda: " + n.join(", "), "good"); }, 1200); } }
+  };
 })();
 
 window.__taxi = { surge: () => SURGE, starsFor, weekLoad, WK, forceSurge: () => { SURGE_CD = 0; }, offer: () => OFFER, offerAccept, offerDecline, placeCity, S, P, IN, start: startShift, newRide, camera, scene, GLBC, WX, update, setCar: buildPlayerCar, SAVE, SIGNALS, RADARS, exitNpcs, lightState, pickCar, paintMat, CH, startChallenge, submitScore, getRows: () => ROWS, chSpec, chPrepare, utcKey, getRide: () => ride, S, WX, POL, EV, COINS, RTYPES, tune, claimDaily, dailyInfo, checkAch, ACH, startChase: () => { POL.pending = true; }, resetExtra, updateExtra, getPlayer: () => player, renderer, scene, traffic: () => traffic, ride: () => ride, setQuality: (q) => { quality = q; applyQuality(); } };
@@ -4529,6 +4682,40 @@ window.__statReport = function (w, r, e) {
 window.__statFetch = function (w, col) { return window.__SB.from("weekly_stats").select("uid,name,rides,earned").eq("week", w).gt(col, 0).order(col, { ascending: false }).limit(10).then(function (r) { if (r.error) throw r.error; return r.data || []; }); };
 window.__statMine = function (w) { return window.__SB.from("weekly_stats").select("rides,earned").eq("uid", window.__AUTH.id).eq("week", w).limit(1).then(function (r) { return (r.data && r.data[0]) || null; }); };
 window.__statRank = function (w, col, val) { return window.__SB.from("weekly_stats").select("uid", { count: "exact", head: true }).eq("week", w).gt(col, val).then(function (r) { return (r.count | 0) + 1; }); };
+</script><script>
+(function(){
+  try { var m = /[?&]ref=([0-9a-fA-F-]{36})/.exec(location.search); if (m) localStorage.setItem("taksi_ref", m[1]); } catch (e) {}
+  function SB(){ return window.__SB; }
+  function me(){ return window.__AUTH; }
+  function nm(){ return String((me() && me().name) || "Haydovchi").slice(0, 14); }
+  function rows(r){ if (r.error) throw r.error; return r.data || []; }
+  window.__clan = {
+    mine: function () { return SB().from("clan_members").select("clan_id,clans(name,owner)").eq("uid", me().id).limit(1).then(function (r) { var d = rows(r)[0]; return d ? { id: d.clan_id, name: d.clans && d.clans.name, owner: d.clans && d.clans.owner } : null; }); },
+    top: function (w) { return SB().from("weekly_clan_scores").select("clan_id,name,earned,rides,members").eq("week", w).order("earned", { ascending: false }).limit(10).then(rows); },
+    recent: function () { return SB().from("clans").select("id,name").order("created_at", { ascending: false }).limit(8).then(rows); },
+    create: function (name) {
+      return SB().from("clans").insert({ name: name, owner: me().id }).select("id").single().then(function (r) {
+        if (r.error) throw r.error;
+        return SB().from("clan_members").insert({ uid: me().id, clan_id: r.data.id, name: nm() }).then(function (x) { if (x.error) throw x.error; return r.data.id; });
+      });
+    },
+    join: function (id) { return SB().from("clan_members").upsert({ uid: me().id, clan_id: id, name: nm() }, { onConflict: "uid" }).then(function (r) { if (r.error) throw r.error; }); },
+    leave: function () { return SB().from("clan_members").delete().eq("uid", me().id).then(function (r) { if (r.error) throw r.error; }); },
+    members: function (id, w) {
+      return SB().from("clan_members").select("uid,name").eq("clan_id", id).limit(30).then(rows).then(function (ms) {
+        if (!ms.length) return [];
+        return SB().from("weekly_stats").select("uid,earned,rides").eq("week", w).in("uid", ms.map(function (x) { return x.uid; })).then(rows).then(function (st) {
+          var by = {}; st.forEach(function (x) { by[x.uid] = x; });
+          return ms.map(function (x) { return { uid: x.uid, name: x.name, earned: (by[x.uid] && by[x.uid].earned) | 0, rides: (by[x.uid] && by[x.uid].rides) | 0 }; }).sort(function (a, b) { return b.earned - a.earned; });
+        });
+      });
+    }
+  };
+  window.__ref = {
+    count: function () { return SB().from("referrals").select("invitee", { count: "exact", head: true }).eq("inviter", me().id).then(function (r) { if (r.error) throw r.error; return r.count | 0; }); },
+    join: function (inviter) { return SB().from("referrals").insert({ invitee: me().id, inviter: inviter }).then(function (r) { return !r.error; }); }
+  };
+})();
 </script><script>
 (function(){
   if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }
