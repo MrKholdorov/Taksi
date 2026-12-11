@@ -900,10 +900,10 @@ const gameEl = $("game");
 let renderer;
 var WEAK = !!((navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)), VIEWQ = 1;
 var IS_COARSE = !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches);
-try { renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: !(IS_COARSE && WEAK), powerPreference: "high-performance" }); }
+try { renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: true, powerPreference: "high-performance" }); }
 catch (e) { $("fatal").hidden = false; return; }
 const coarse = !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches);
-const PR_MAX = Math.min(window.devicePixelRatio || 1, coarse ? 3 : 2.5); function autoRatio(w){ if (!IS_COARSE) return Math.min(PR_MAX, Math.max(2, 1920 / Math.max(w || 844, 360))); return Math.min(PR_MAX, Math.max(1, (WEAK ? 1150 : 1500) / Math.max(w || 844, 360))); }
+const PR_MAX = Math.min(window.devicePixelRatio || 1, coarse ? 3 : 2.5); function autoRatio(w){ if (!IS_COARSE) return Math.min(PR_MAX, Math.max(2, 1920 / Math.max(w || 844, 360))); return Math.min(PR_MAX, Math.max(1, (WEAK ? 1400 : 1900) / Math.max(w || 844, 360))); }
 let pixelRatio = autoRatio(Math.max(window.innerWidth || 844, window.innerHeight || 0));
 renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
@@ -1183,6 +1183,7 @@ BLD.forEach(colAdd); STALLS.forEach(colAdd); SILOS.forEach(colAdd);
     const inf = roadInfo(b.x, b.z, 60); let fx = 0, fz = 1;
     if (inf.s) { const dx = inf.s.x - b.x, dz = inf.s.z - b.z, lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c; if (Math.abs(lx) > Math.abs(lz)) { fx = Math.sign(lx) || 1; fz = 0; } else { fx = 0; fz = Math.sign(lz) || 1; } }
     REALP.push({ m, x: b.x, z: b.z, rot: -b.rot + Math.atan2(fx, fz) + m.mf, s: sc });
+    b.real = 1;
     return true;
   }
   /* ---- buildings ---- */
@@ -1431,7 +1432,7 @@ BLD.forEach(colAdd); STALLS.forEach(colAdd); SILOS.forEach(colAdd);
     scene.add(grp); window.__mount = { group: grp, mat, snow }; }
 
   /* ---- pitched roofs on houses ---- */
-  { const hs = BLD.filter((b) => b.zn === "house" || (b.zn === "old" && b.rp < 0.55));
+  { const hs = BLD.filter((b) => !b.real && (b.zn === "house" || (b.zn === "old" && b.rp < 0.55)));
     const pr = new THREE.BufferGeometry(), V = (x, y, z) => [x, y, z];
     const tri = [[V(-0.5, 0, -0.5), V(0.5, 0, -0.5), V(0.5, 1, 0)], [V(-0.5, 0, -0.5), V(0.5, 1, 0), V(-0.5, 1, 0)], [V(0.5, 0, 0.5), V(-0.5, 0, 0.5), V(-0.5, 1, 0)], [V(0.5, 0, 0.5), V(-0.5, 1, 0), V(0.5, 1, 0)], [V(-0.5, 0, 0.5), V(-0.5, 0, -0.5), V(-0.5, 1, 0)], [V(0.5, 0, -0.5), V(0.5, 0, 0.5), V(0.5, 1, 0)]];
     pr.setAttribute("position", new THREE.Float32BufferAttribute(tri.flat(2), 3)); pr.computeVertexNormals();
